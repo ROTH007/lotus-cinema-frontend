@@ -69,7 +69,7 @@ function Favorites() {
       {favorites.length === 0 ? (
         <p className="text-gray-400 text-lg text-center">
           {t("No favorite movies yet.", "មិនទាន់មានភាពយន្តចំណូលចិត្តទេ។")}{" "}
-          <Link to="/Movie" className="text-red-400">
+          <Link to="/" className="text-red-400">
             {t("Browse movies →", "រកមើលភាពយន្ត →")}
           </Link>
         </p>

@@ -64,11 +64,14 @@ function Navbar() {
             <Link to="/" className={linkClasses}>
               {t("Home", "ទំព័រដើម")}
             </Link>
-            <Link to="/products" className={linkClasses}>
-              {t("Products", "ផលិតផល")}
+            <Link to="/snacks" className={linkClasses}>
+              {t("Snacks", "អាហារសម្រន់")}
             </Link>
-            <Link to="/Movie" className={linkClasses}>
-              {t("Movies", "ភាពយន្ត")}
+            <Link to="/offers" className={linkClasses}>
+              {t("Offers", "ការផ្តល់ជូន")}
+            </Link>
+            <Link to="/locations" className={linkClasses}>
+              {t("Locations", "ទីតាំង")}
             </Link>
             <Link to="/contact" className={linkClasses}>
               {t("Contact", "ទាក់ទង")}
@@ -194,11 +197,14 @@ function Navbar() {
           <Link to="/" onClick={closeMenu} className={linkClasses}>
             {t("Home", "ទំព័រដើម")}
           </Link>
-          <Link to="/products" onClick={closeMenu} className={linkClasses}>
-            {t("Products", "ផលិតផល")}
+          <Link to="/snacks" onClick={closeMenu} className={linkClasses}>
+            {t("Snacks", "អាហារសម្រន់")}
           </Link>
-          <Link to="/Movie" onClick={closeMenu} className={linkClasses}>
-            {t("Movies", "ភាពយន្ត")}
+          <Link to="/offers" onClick={closeMenu} className={linkClasses}>
+            {t("Offers", "ការផ្តល់ជូន")}
+          </Link>
+          <Link to="/locations" onClick={closeMenu} className={linkClasses}>
+            {t("Locations", "ទីតាំង")}
           </Link>
           <Link to="/contact" onClick={closeMenu} className={linkClasses}>
             {t("Contact", "ទាក់ទង")}

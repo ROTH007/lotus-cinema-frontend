@@ -31,7 +31,7 @@ function Login() {
           password: form.password,
         });
       }
-      navigate(user.role === "MANAGER" ? "/manager" : "/Movie");
+      navigate(user.role === "MANAGER" ? "/manager" : "/");
     } catch (err) {
       setError(err.message);
     } finally {

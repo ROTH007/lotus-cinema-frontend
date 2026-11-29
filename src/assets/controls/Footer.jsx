@@ -52,13 +52,18 @@ function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/Movie" className="hover:text-blue-400">
-                {t("Movies", "ភាពយន្ត")}
+              <Link to="/snacks" className="hover:text-blue-400">
+                {t("Snacks", "អាហារសម្រន់")}
               </Link>
             </li>
             <li>
-              <Link to="/products" className="hover:text-blue-400">
-                {t("Pricing", "តម្លៃ")}
+              <Link to="/offers" className="hover:text-blue-400">
+                {t("Offers", "ការផ្តល់ជូន")}
+              </Link>
+            </li>
+            <li>
+              <Link to="/locations" className="hover:text-blue-400">
+                {t("Locations", "ទីតាំង")}
               </Link>
             </li>
             <li>

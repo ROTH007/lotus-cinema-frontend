@@ -124,7 +124,7 @@ export default function Ticket() {
             {t("My Bookings", "ការកក់របស់ខ្ញុំ")}
           </Link>
           <Link
-            to="/Movie"
+            to="/"
             className="bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg text-sm font-semibold"
           >
             {t("Book another", "កក់ម្តងទៀត")}

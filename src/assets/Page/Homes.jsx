@@ -526,13 +526,13 @@ function Homes() {
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <Link
-              to={heroMovie ? `/Detail/${heroMovie.id}` : "/Movie"}
+              to={heroMovie ? `/Detail/${heroMovie.id}` : "/"}
               className="flex items-center justify-center sm:justify-start gap-2 w-full sm:w-auto bg-red-600 text-white px-6 py-3 rounded-md font-semibold hover:bg-red-700 transition"
             >
               <Play size={18} /> {t("Book Now", "កក់ឥឡូវ")}
             </Link>
             <Link
-              to={heroMovie ? `/Detail/${heroMovie.id}` : "/Movie"}
+              to={heroMovie ? `/Detail/${heroMovie.id}` : "/"}
               className="flex items-center justify-center sm:justify-start gap-2 w-full sm:w-auto bg-gray-700 text-white px-6 py-3 rounded-md font-semibold hover:bg-gray-600 transition"
             >
               <Info size={18} /> {t("More Info", "ព័ត៌មានបន្ថែម")}

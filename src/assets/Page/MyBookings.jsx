@@ -50,7 +50,7 @@ export default function MyBookings() {
       {rows.length === 0 ? (
         <p className="text-gray-400 text-center">
           {t("No bookings yet.", "មិនទាន់មានការកក់ទេ។")}{" "}
-          <Link to="/Movie" className="text-red-400">
+          <Link to="/" className="text-red-400">
             {t("Find a movie →", "រកភាពយន្ត →")}
           </Link>
         </p>

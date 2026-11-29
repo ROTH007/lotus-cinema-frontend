@@ -98,7 +98,6 @@ function MovieDetail() {
       {/* Breadcrumb */}
       <div className="text-gray-400 text-xs sm:text-sm px-4 sm:px-8 py-3 sm:py-4">
         <Link to="/" className="hover:text-white">{t("Home", "ទំព័រដើម")}</Link> &gt;{" "}
-        <Link to="/Movie" className="hover:text-white">{t("Movies", "ភាពយន្ត")}</Link> &gt;{" "}
         <span className="text-white">{title}</span>
       </div>
 

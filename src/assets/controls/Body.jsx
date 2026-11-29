@@ -1,14 +1,12 @@
 import React from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { AuthProvider } from "../../context/AuthContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import Navbar from "./Navbar";
 import Homes from "../Page/Homes";
-import Products from "../Page/Products";
 import Footer from "./Footer";
 import Buynow from "../Detailpage/Buynow";
-import Movie from "../Page/Movie";
 import Login from "../Page/Login";
 import MovieDetail from "../Detailpage/MovieDetail";
 import Favorites from "../Detailpage/Favorite";
@@ -17,6 +15,9 @@ import Booking from "../Page/Booking";
 import Ticket from "../Page/Ticket";
 import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
+import SnackPage from "../Page/SnackPage";
+import OffersPage from "../Page/OffersPage";
+import LocationPage from "../Page/LocationPage";
 
 function Body() {
   return (
@@ -28,9 +29,9 @@ function Body() {
 
           <Routes>
             <Route path="/" element={<Homes />} />
-            <Route path="/Products" element={<Products />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/Movie" element={<Movie />} />
+            <Route path="/snacks" element={<SnackPage />} />
+            <Route path="/offers" element={<OffersPage />} />
+            <Route path="/locations" element={<LocationPage />} />
             <Route path="/Login" element={<Login />} />
             <Route path="/contact" element={<Contact />} />
 
@@ -48,6 +49,10 @@ function Body() {
 
             {/* Manager area */}
             <Route path="/manager" element={<Manager />} />
+
+            {/* Removed pages: keep old links/bookmarks working */}
+            <Route path="/Movie" element={<Navigate to="/" replace />} />
+            <Route path="/products" element={<Navigate to="/" replace />} />
           </Routes>
 
           <Footer />
