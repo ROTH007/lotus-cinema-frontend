@@ -38,7 +38,9 @@ function nextDays(n = 7) {
   return out;
 }
 
-export default function NowShowing() {
+// showComingSoonTab=false hides the "Coming Soon" tab (the homepage has its
+// own Coming Soon section).
+export default function NowShowing({ showComingSoonTab = true }) {
   const { t, isKhmer } = useLanguage();
   const days = nextDays(7);
 
@@ -46,6 +48,7 @@ export default function NowShowing() {
   const [date, setDate] = useState(days[0].iso);
   const [movies, setMovies] = useState(null);
   const [soon, setSoon] = useState(null);
+  const [expanded, setExpanded] = useState(false);
 
   // movies playing on the chosen day
   useEffect(() => {
@@ -64,13 +67,18 @@ export default function NowShowing() {
       .catch(() => setSoon([]));
   }, [tab]);
 
+  // Now Showing = only movies that have a showtime (time + room) on the chosen day
   const list = tab === "now" ? movies : soon;
+  const VISIBLE = 12;
+  const shown = list && !expanded && list.length > VISIBLE ? list.slice(0, VISIBLE) : list;
 
   return (
-    <section className="bg-black text-white py-12 px-4 sm:px-8">
-      <div className="max-w-7xl mx-auto">
+    // Same centered container as the banner and the other home sections.
+    <section className="bg-black text-white py-12 sm:py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Tabs */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex flex-col items-center text-center mb-8">
+          <div className="flex items-center justify-center gap-4">
           <button
             onClick={() => setTab("now")}
             className={`text-2xl sm:text-3xl font-extrabold transition ${
@@ -79,20 +87,27 @@ export default function NowShowing() {
           >
             {t("Now Showing", "កំពុងបញ្ចាំង")}
           </button>
-          <span className="text-gray-700 text-2xl">|</span>
-          <button
-            onClick={() => setTab("soon")}
-            className={`text-2xl sm:text-3xl font-extrabold transition ${
-              tab === "soon" ? "text-white" : "text-gray-600 hover:text-gray-400"
-            }`}
-          >
-            {t("Coming Soon", "នឹងមកដល់")}
-          </button>
+          {showComingSoonTab && (
+            <>
+              <span className="text-gray-700 text-2xl">|</span>
+              <button
+                onClick={() => setTab("soon")}
+                className={`text-2xl sm:text-3xl font-extrabold transition ${
+                  tab === "soon" ? "text-white" : "text-gray-600 hover:text-gray-400"
+                }`}
+              >
+                {t("Coming Soon", "នឹងមកដល់")}
+              </button>
+            </>
+          )}
+          </div>
+          <span className="mt-3 h-1 w-12 rounded-full bg-red-600" />
         </div>
 
         {/* Date strip — only for Now Showing */}
         {tab === "now" && (
-          <div className="flex gap-2 sm:gap-3 mb-8 overflow-x-auto pb-2">
+          <div className="overflow-x-auto pb-2 mb-8">
+           <div className="flex gap-2 sm:gap-3 w-max mx-auto px-1">
             {days.map((d) => {
               const active = d.iso === date;
               return (
@@ -119,6 +134,7 @@ export default function NowShowing() {
                 </button>
               );
             })}
+           </div>
           </div>
         )}
 
@@ -137,12 +153,12 @@ export default function NowShowing() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
-            {list.map((m) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {shown.map((m) => (
               <Link
                 key={m.id}
                 to={`/Detail/${m.id}`}
-                className="group relative rounded-xl overflow-hidden bg-gray-900 border border-gray-800 hover:border-red-500/60 transition-all duration-300 hover:-translate-y-1"
+                className="group relative rounded-xl overflow-hidden bg-[#1A1A1A] border border-white/5 hover:border-red-600/60 shadow-lg shadow-black/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-red-900/20"
               >
                 <div className="relative aspect-[2/3] overflow-hidden">
                   <img
@@ -153,7 +169,7 @@ export default function NowShowing() {
 
                   {/* ribbon */}
                   {tab === "soon" ? (
-                    <span className="absolute top-2 left-2 bg-purple-600 text-[10px] font-bold px-2 py-1 rounded">
+                    <span className="absolute top-2 left-2 bg-red-600 text-[10px] font-bold px-2 py-1 rounded">
                       {t("SOON", "ឆាប់ៗ")}
                     </span>
                   ) : (
@@ -166,7 +182,7 @@ export default function NowShowing() {
 
                   {m.rating != null && (
                     <span className="absolute top-2 right-2 bg-black/75 px-1.5 py-0.5 rounded flex items-center gap-1 text-[11px]">
-                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                      <Star className="w-3 h-3 fill-red-500 text-red-500" />
                       {m.rating}
                     </span>
                   )}
@@ -200,6 +216,20 @@ export default function NowShowing() {
                 </div>
               </Link>
             ))}
+          </div>
+        )}
+
+        {list && list.length > VISIBLE && (
+          <div className="flex justify-center mt-8">
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              className="px-6 py-2.5 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-white hover:border-red-600/60 hover:bg-red-600/10 transition"
+            >
+              {expanded
+                ? t("Show less", "បង្ហាញតិច")
+                : t(`Show all ${list.length} movies`, `បង្ហាញទាំងអស់ ${list.length}`)}
+            </button>
           </div>
         )}
       </div>

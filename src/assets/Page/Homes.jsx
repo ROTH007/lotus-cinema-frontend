@@ -1,29 +1,22 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Play, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useLanguage } from "../../context/LanguageContext";
-import { MoviesAPI } from "../../api/client";
+import { BannersAPI } from "../../api/client";
 import NowShowing from "./NowShowing";
+import { ComingSoonSection, LocationsSection } from "./HomeSections";
 
 function Homes() {
-  const { t, isKhmer } = useLanguage();
+  const { isKhmer } = useLanguage();
   const [loading, setLoading] = useState(true);
 
-  // Movie rows now come from the database (was a hardcoded list of image URLs).
-  const [moviesData, setMoviesData] = useState({ trending: [], topRated: [], action: [] });
+  // Banner movies: chosen by the manager (Manager → Banner), or the first
+  // Now Showing movies when nothing has been chosen.
+  const [featured, setFeatured] = useState([]);
 
   useEffect(() => {
-    MoviesAPI.list({ status: "NOW_SHOWING" })
-      .then((all) => {
-        const withPoster = all.filter((m) => m.poster);
-        const byRating = [...withPoster].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-        setMoviesData({
-          trending: withPoster.slice(0, 13),
-          topRated: byRating.slice(0, 13),
-          action: withPoster.filter((m) => m.genres.includes("Action")).slice(0, 13),
-        });
-      })
+    BannersAPI.list()
+      .then((b) => setFeatured(b.movies.filter((m) => m.banner || m.poster)))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -41,41 +34,11 @@ function Homes() {
   useEffect(() => {
     if (!loading) {
       autoplayRef.current = setInterval(() => {
-        setIndex((i) => (moviesData.trending.length ? (i + 1) % moviesData.trending.length : 0));
+        setIndex((i) => (featured.length ? (i + 1) % featured.length : 0));
       }, 6000);
     }
     return () => clearInterval(autoplayRef.current);
-  }, [loading, moviesData.trending.length]);
-
-  // Render movie section
-  const renderMovieSection = (title, movies) => (
-    <div className="px-4 py-6 sm:px-6 sm:py-10">
-      <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 sm:mb-6">{title}</h2>
-      <div className="relative overflow-hidden">
-        <div
-          className="flex gap-3 sm:gap-4 md:gap-6 whitespace-nowrap animate-marquee"
-          onMouseEnter={(e) => (e.currentTarget.style.animationPlayState = "paused")}
-          onMouseLeave={(e) => (e.currentTarget.style.animationPlayState = "running")}
-        >
-          {[...movies, ...movies].map((movie, idx) => (
-            <Link
-              key={`${movie.id}-${idx}`}
-              to={`/Detail/${movie.id}`}
-              className="flex-none transform hover:scale-105 transition duration-300"
-            >
-              <img
-                src={movie.poster}
-                alt={movie.title}
-                title={movie.title}
-                className="w-32 h-48 sm:w-40 sm:h-60 md:w-52 md:h-72 object-cover rounded-lg shadow-lg"
-                draggable={false}
-              />
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  }, [loading, featured.length]);
 
   // Show loading screen
   if (loading) {
@@ -485,83 +448,74 @@ function Homes() {
     );
   }
 
-  const heroMovie = moviesData.trending[index];
-
   return (
     <div className="bg-black text-white min-h-screen font-sans overflow-x-hidden">
-      {/* ===== HERO SLIDER ===== */}
-      <section className="relative h-[60vh] sm:h-[75vh] md:h-[90vh] flex items-end justify-start overflow-hidden">
-        <div className="absolute inset-0">
-          {moviesData.trending.map((movie, i) => (
+      {/* ===== FEATURED BANNER — clear image over a blurred backdrop ===== */}
+      {/* Top padding clears the fixed navbar: 64px on mobile, ~108px (two rows) from md up. */}
+      <section className="relative overflow-hidden pt-20 sm:pt-24 md:pt-[132px] pb-6 sm:pb-8">
+        {/* blurred copy of the current banner fills the full width */}
+        <div className="absolute inset-0" aria-hidden="true">
+          {featured.map((movie, i) => (
             <img
               key={movie.id}
               src={movie.banner || movie.poster}
-              alt={movie.title}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-                i === index ? "opacity-100" : "opacity-0"
+              alt=""
+              className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-700 ${
+                i === index ? "opacity-80" : "opacity-0"
               }`}
             />
           ))}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black to-transparent" />
         </div>
 
-        <div className="relative z-10 w-full max-w-3xl p-4 sm:p-6 md:p-10">
-          <p className="text-red-500 font-semibold tracking-widest text-xs sm:text-sm mb-2">
-            {t("NOW SHOWING", "កំពុងចាក់បញ្ចាំង")}
-          </p>
-          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-extrabold mb-3 sm:mb-4 drop-shadow-lg">
-            {heroMovie
-              ? isKhmer && heroMovie.titleKm
-                ? heroMovie.titleKm
-                : heroMovie.title
-              : t("Up Coming Movie !!", "ភាពយន្តដែលនឹងមកដល់ឆាប់ៗនេះ !!")}
-          </h1>
-          <p className="text-gray-300 text-sm sm:text-base md:text-lg max-w-2xl mb-4 sm:mb-6 line-clamp-2 sm:line-clamp-3">
-            {heroMovie?.overview ||
-              t(
-                "Book your seat at Lotus Cinema.",
-                "កក់កៅអីរបស់អ្នកនៅ Lotus Cinema។"
-              )}
-          </p>
+        {/* clear banner card — same container as the navbar and every section below */}
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] aspect-[16/9] sm:aspect-[21/9] max-h-[520px] w-full bg-[#1A1A1A]">
+            {featured.map((movie, i) => (
+              <Link
+                key={movie.id}
+                to={`/Detail/${movie.id}`}
+                aria-label={isKhmer && movie.titleKm ? movie.titleKm : movie.title}
+                tabIndex={i === index ? 0 : -1}
+                className={`absolute inset-0 transition-opacity duration-700 ${
+                  i === index ? "opacity-100 z-10" : "opacity-0 pointer-events-none"
+                }`}
+              >
+                <img
+                  src={movie.banner || movie.poster}
+                  alt={movie.title}
+                  className="w-full h-full object-cover"
+                />
+              </Link>
+            ))}
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <Link
-              to={heroMovie ? `/Detail/${heroMovie.id}` : "/"}
-              className="flex items-center justify-center sm:justify-start gap-2 w-full sm:w-auto bg-red-600 text-white px-6 py-3 rounded-md font-semibold hover:bg-red-700 transition"
-            >
-              <Play size={18} /> {t("Book Now", "កក់ឥឡូវ")}
-            </Link>
-            <Link
-              to={heroMovie ? `/Detail/${heroMovie.id}` : "/"}
-              className="flex items-center justify-center sm:justify-start gap-2 w-full sm:w-auto bg-gray-700 text-white px-6 py-3 rounded-md font-semibold hover:bg-gray-600 transition"
-            >
-              <Info size={18} /> {t("More Info", "ព័ត៌មានបន្ថែម")}
-            </Link>
+            {/* slide dots */}
+            {featured.length > 1 && (
+              <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5">
+                {featured.map((m, i) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    aria-label={m.title}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === index ? "w-6 bg-red-600" : "w-1.5 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* ===== NOW SHOWING / COMING SOON (date strip) ===== */}
-      <NowShowing />
+      {/* ===== NOW SHOWING (date strip -> movie -> booking) ===== */}
+      <NowShowing showComingSoonTab={false} />
 
-      {/* ===== MOVIE SECTIONS ===== */}
-      {renderMovieSection(t("Trending Now", "កំពុងពេញនិយម"), moviesData.trending)}
-      {renderMovieSection(t("Top Rated", "ពិន្ទុខ្ពស់បំផុត"), moviesData.topRated)}
-      {renderMovieSection(t("Action & Adventure", "សកម្មភាព និងផ្សងព្រេង"), moviesData.action)}
-
-      {/* ===== CUSTOM STYLES ===== */}
-      <style>{`
-        .animate-marquee {
-          display: inline-flex;
-          animation: marquee 25s linear infinite;
-        }
-        @keyframes marquee {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-50%); }
-        }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
+      {/* ===== COMING SOON / LOCATIONS ===== */}
+      <ComingSoonSection />
+      <LocationsSection />
     </div>
   );
 }
