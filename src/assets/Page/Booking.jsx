@@ -16,6 +16,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { QRCodeCanvas } from "qrcode.react";
 import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI } from "../../api/client";
+import { readSnackCart, clearSnackCart } from "../Snacks/snackCart";
 
 const CATEGORIES = [
   { key: "POPCORN", en: "Popcorn", km: "ពោតលីង" },
@@ -67,7 +68,15 @@ export default function Booking() {
       .then(setData)
       .catch((e) => setError(e.message));
     ConcessionsAPI.list()
-      .then(setMenu)
+      .then((items) => {
+        setMenu(items);
+        // Pre-fill snacks chosen on the Snacks page (/snacks), if any.
+        const fromSnacksPage = readSnackCart(items);
+        if (Object.keys(fromSnacksPage).length) {
+          setCart(fromSnacksPage);
+          setFoodOpen(true);
+        }
+      })
       .catch(() => {}); // menu is optional — booking still works without it
     AcledaAPI.status()
       .then((s) => setAcledaLive(!!s.enabled))
@@ -172,6 +181,7 @@ export default function Booking() {
         paymentMethod: method,
         food: foodLines.map((l) => ({ itemId: l.item.id, quantity: l.qty })),
       });
+      clearSnackCart(); // snacks are now part of this booking
       // KHQR: if the server has live ACLEDA credentials, hand the customer
       // to ACLEDA's own KHQR page (a real, scannable payment). Otherwise fall
       // back to the locally generated demo QR.
