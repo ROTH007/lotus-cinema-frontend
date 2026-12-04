@@ -17,7 +17,9 @@ import {
   Pencil,
   Printer,
   Check,
+  GalleryHorizontal,
 } from "lucide-react";
+import ManagerBanners from "./ManagerBanners";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI } from "../../api/client";
@@ -25,6 +27,7 @@ import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI } from "../../api/c
 const TABS = [
   { key: "dashboard", icon: LayoutDashboard, en: "Dashboard", km: "ផ្ទាំងគ្រប់គ្រង" },
   { key: "movies", icon: Clapperboard, en: "Movies", km: "ភាពយន្ត" },
+  { key: "banner", icon: GalleryHorizontal, en: "Banner", km: "បដា" },
   { key: "showtimes", icon: CalendarClock, en: "Showtimes", km: "ម៉ោងបញ្ចាំង" },
   { key: "food", icon: Popcorn, en: "Food", km: "អាហារ" },
   { key: "bookings", icon: Receipt, en: "Bookings", km: "ការកក់" },
@@ -94,6 +97,7 @@ export default function Manager() {
 
           {tab === "dashboard" && <Dashboard t={t} />}
           {tab === "movies" && <Movies t={t} />}
+          {tab === "banner" && <ManagerBanners t={t} />}
           {tab === "showtimes" && <Showtimes t={t} />}
           {tab === "food" && <Food t={t} />}
           {tab === "bookings" && <Bookings t={t} />}

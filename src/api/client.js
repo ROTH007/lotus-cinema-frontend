@@ -103,6 +103,12 @@ export const AcledaAPI = {
   check: (bookingId) => api(`/acleda/check/${bookingId}`),
 };
 
+// Homepage banner: list is public, save is manager-only
+export const BannersAPI = {
+  list: () => api(`/banners`),
+  save: (movieIds) => api(`/banners`, { method: "PUT", body: { movieIds } }),
+};
+
 export const ManagerAPI = {
   dashboard: () => api(`/manager/dashboard`),
   bookings: () => api(`/manager/bookings`),
