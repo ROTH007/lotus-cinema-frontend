@@ -15,8 +15,14 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { QRCodeCanvas } from "qrcode.react";
-import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI } from "../../api/client";
+import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI, MoviesAPI } from "../../api/client";
 import { readSnackCart, clearSnackCart } from "../Snacks/snackCart";
+import BookingHero from "../Booking/BookingHero";
+import BookingSteps from "../Booking/BookingSteps";
+import ScreenShape from "../Booking/ScreenShape";
+import SeatGrid from "../Booking/SeatGrid";
+import SelectedSeats from "../Booking/SelectedSeats";
+import { formatOf, dateParts, timeParts } from "../Booking/formatConfig";
 
 const CATEGORIES = [
   { key: "POPCORN", en: "Popcorn", km: "ពោតលីង" },
@@ -63,6 +69,18 @@ export default function Booking() {
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [acledaLive, setAcledaLive] = useState(false);
 
+  // layout only: 0 = choose seats (+ snacks), 1 = payment
+  const [step, setStep] = useState(0);
+  // poster + banner for the header (the seat API doesn't include them)
+  const [movie, setMovie] = useState(null);
+  const movieId = data?.showtime?.movie_id;
+  useEffect(() => {
+    if (!movieId) return;
+    MoviesAPI.get(movieId)
+      .then(setMovie)
+      .catch(() => setMovie(null));
+  }, [movieId]);
+
   useEffect(() => {
     ShowtimesAPI.seats(showtimeId)
       .then(setData)
@@ -100,10 +118,10 @@ export default function Booking() {
   }, [pay]);
 
   if (error && !data)
-    return <div className="min-h-screen bg-gray-950 text-white pt-28 text-center">{error}</div>;
+    return <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 text-center">{error}</div>;
   if (!data)
     return (
-      <div className="min-h-screen bg-gray-950 text-white pt-28 flex justify-center">
+      <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 flex justify-center">
         <Loader2 className="animate-spin" />
       </div>
     );
@@ -133,12 +151,6 @@ export default function Booking() {
     });
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
 
-  // group seats by row
-  const rows = {};
-  data.seats.forEach((s) => {
-    (rows[s.seat_row] = rows[s.seat_row] || []).push(s);
-  });
-
   const toggle = (seat) => {
     if (seat.status !== "AVAILABLE") return;
     setSelected((cur) =>
@@ -148,18 +160,6 @@ export default function Booking() {
         ? cur
         : [...cur, seat.show_seat_id]
     );
-  };
-
-  const seatColor = (seat) => {
-    if (seat.status === "BOOKED")
-      return "bg-gray-700 text-gray-700 cursor-not-allowed opacity-40";
-    if (selected.includes(seat.show_seat_id))
-      return "bg-red-600 text-red-600 !text-white scale-110";
-    if (seat.seat_type === "VIP")
-      return "bg-yellow-500/20 text-yellow-500 border border-yellow-500/60 hover:bg-yellow-500/40";
-    if (seat.seat_type === "PREMIUM")
-      return "bg-green-500/20 text-green-500 border border-green-500/50 hover:bg-green-500/40";
-    return "bg-gray-800 text-gray-600 hover:bg-gray-600 border border-gray-700";
   };
 
   const checkout = async () => {
@@ -228,113 +228,280 @@ export default function Booking() {
     `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
   const st = data.showtime;
+  const fmt = formatOf(st.screen_type);
+  const d = dateParts(st.show_date, isKhmer ? "km-KH" : "en-US");
+  const tm = timeParts(st.start_time);
+  const movieTitle = isKhmer && st.title_km ? st.title_km : st.title;
+  const COLS = "lg:grid-cols-[250px_1fr_150px]";
+
+  const goNext = () => {
+    setError("");
+    if (!selected.length) {
+      setError(t("Please select at least one seat.", "សូមជ្រើសរើសកៅអីយ៉ាងតិចមួយ។"));
+      return;
+    }
+    setStep(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const goBack = () => {
+    setError("");
+    setStep(0);
+  };
+  const cancel = () => navigate(`/Detail/${st.movie_id}`);
+
+  // date / time / type — right column on desktop, one row on phones
+  const showInfo = (
+    <>
+      <div>
+        <p className="text-xs text-gray-500 mb-1.5">{t("Date:", "កាលបរិច្ឆេទ៖")}</p>
+        <div className="inline-flex flex-col items-center justify-center w-[70px] h-[70px] border border-white/15 bg-[#1A1A1A] rounded">
+          <span className="text-3xl font-light leading-none">{d.day}</span>
+          <span className="text-xs uppercase mt-1">{d.mon}</span>
+        </div>
+      </div>
+      <div>
+        <p className="text-xs text-gray-500 mb-1.5">{t("Time:", "ម៉ោង៖")}</p>
+        <p className="text-xl font-light">
+          {tm.time} <span className="text-xs">{tm.ampm}</span>
+        </p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-500 mb-1.5">{t("Type:", "ប្រភេទ៖")}</p>
+        <p className="text-sm font-bold tracking-wide">{fmt.label}</p>
+        <p className="text-[11px] text-gray-500 mt-0.5">
+          {st.hall_name} · {t("Floor", "ជាន់")} {st.floor}
+        </p>
+      </div>
+    </>
+  );
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white pt-24 pb-16 px-4 sm:px-8">
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-[1fr_360px] gap-8">
-        {/* Seat map */}
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-3xl font-extrabold">{st.title}</h1>
-            {st.screen_type && (
-              <span
-                className={`text-xs font-bold rounded px-2 py-1 ${
-                  st.screen_type === "IMAX"
-                    ? "bg-blue-600"
-                    : st.screen_type === "3D"
-                    ? "bg-purple-600"
-                    : st.screen_type === "4DX"
-                    ? "bg-orange-600"
-                    : st.screen_type === "VIP"
-                    ? "bg-yellow-500 text-black"
-                    : "bg-gray-700"
-                }`}
+    <div className="min-h-screen bg-[#0D0D0D] text-white pb-28 lg:pb-16">
+      <BookingHero title={movieTitle} banner={movie?.banner} poster={movie?.poster} cols={COLS} />
+
+      <div className={`max-w-6xl mx-auto px-4 sm:px-6 grid ${COLS} gap-6 lg:gap-10`}>
+        {/* ---------- left: poster, picked seats, total, buttons ---------- */}
+        <aside className="order-2 lg:order-none">
+          {movie?.poster && (
+            <img
+              src={movie.poster}
+              alt={movieTitle}
+              className="hidden lg:block relative z-10 -mt-[240px] w-full aspect-[2/3] object-cover rounded shadow-[0_20px_50px_rgba(0,0,0,0.7)] mb-8"
+            />
+          )}
+          <h2 className="lg:hidden text-sm font-semibold text-gray-300 mb-3">
+            {t("Your seats", "កៅអីរបស់អ្នក")}
+          </h2>
+          <SelectedSeats seats={selectedSeats} onRemove={step === 0 ? toggle : undefined} />
+
+          <div className="flex items-baseline justify-end gap-3 mt-5">
+            <span className="text-sm text-gray-500">{t("Total:", "សរុប៖")}</span>
+            <span className="text-2xl font-light">${(step === 0 ? subtotal : estTotal).toFixed(2)}</span>
+          </div>
+
+          {error && step === 0 && <p className="text-red-400 text-xs mt-3 text-right">{error}</p>}
+
+          <div className="hidden lg:grid grid-cols-2 gap-3 mt-8">
+            {step === 0 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={cancel}
+                  className="border border-red-600 text-red-500 hover:bg-red-600/10 py-2.5 rounded font-semibold text-sm uppercase tracking-wide transition"
+                >
+                  {t("Cancel", "បោះបង់")}
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!selected.length}
+                  className="bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed py-2.5 rounded font-semibold text-sm uppercase tracking-wide transition"
+                >
+                  {t("Next", "បន្ទាប់")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={goBack}
+                className="col-span-2 border border-white/20 text-gray-300 hover:text-white hover:border-white/40 py-2.5 rounded font-semibold text-sm uppercase tracking-wide transition"
               >
-                {st.screen_type}
-              </span>
+                {t("Back to seats", "ត្រឡប់ទៅកៅអី")}
+              </button>
             )}
           </div>
-          <p className="text-gray-400 mb-6 text-sm">
-            {st.cinema} · {st.hall_name} · {t("Floor", "ជាន់")} {st.floor} · {st.show_date} ·{" "}
-            {st.start_time}
-          </p>
+        </aside>
 
-          {/* Screen */}
-          <div className="mb-10">
-            <div className="mx-auto w-3/4 h-3 rounded-t-[50%] bg-gradient-to-b from-red-500/70 to-transparent shadow-[0_0_40px_10px_rgba(239,68,68,0.4)]" />
-            <p className="text-center text-xs tracking-[0.5em] text-gray-500 mt-2">
-              {t("SCREEN", "អេក្រង់")}
-            </p>
-          </div>
+        {/* ---------- centre: steps + seat map / payment ---------- */}
+        <main className="order-1 lg:order-none min-w-0 pt-6 lg:pt-8">
+          <BookingSteps active={step} onStep={(i) => i === 0 && goBack()} />
 
-          {/* Seats */}
-          <div className="space-y-2.5 overflow-x-auto pb-2">
-            {Object.keys(rows)
-              .sort()
-              .map((row) => (
-                <div key={row} className="flex items-center gap-3 justify-center">
-                  <span className="w-4 text-xs text-gray-500">{row}</span>
-                  <div className="flex gap-2.5">
-                    {rows[row]
-                      .sort((a, b) => a.seat_col - b.seat_col)
-                      .map((seat) => (
-                        <button
-                          key={seat.show_seat_id}
-                          onClick={() => toggle(seat)}
-                          title={`${seat.seat_row}${seat.seat_col} · ${seat.seat_type} · $${seat.price}`}
-                          className={`relative w-7 h-7 rounded-t-lg rounded-b-sm text-[9px] font-bold
-                            flex items-end justify-center pb-0.5 transition-all duration-150
-                            before:absolute before:-left-[3px] before:top-2 before:w-[3px] before:h-3 before:rounded-l-sm before:bg-current before:opacity-50
-                            after:absolute after:-right-[3px] after:top-2 after:w-[3px] after:h-3 after:rounded-r-sm after:bg-current after:opacity-50
-                            ${seatColor(seat)}`}
-                        >
-                          <span className={selected.includes(seat.show_seat_id) ? "text-white" : "text-gray-400"}>
-                            {seat.seat_col}
-                          </span>
-                        </button>
-                      ))}
-                  </div>
+          {/* date / time / type on phones */}
+          <div className="lg:hidden grid grid-cols-3 gap-3 mt-5">{showInfo}</div>
+
+          {step === 0 ? (
+            <>
+              <div className="relative mt-8">
+                {fmt.badge && (
+                  <span className="absolute right-0 top-0 z-10 text-[10px] font-bold tracking-wider bg-red-600 text-white rounded px-2 py-1">
+                    {fmt.badge}
+                  </span>
+                )}
+                <ScreenShape variant={fmt.screen} id={`scr-${st.showtime_id}`} />
+              </div>
+              <div className="-mt-6 sm:-mt-10">
+                <SeatGrid seats={data.seats} selected={selected} onToggle={toggle} size={fmt.seat} />
+              </div>
+            </>
+          ) : (
+            /* ---------- Step 2: payment ---------- */
+            <div className="mt-8 bg-[#1A1A1A] border border-white/10 rounded-xl p-5 sm:p-6">
+              <h2 className="text-lg font-bold mb-4">{t("Your Order", "ការកម្មង់របស់អ្នក")}</h2>
+
+              <div className="flex flex-wrap gap-2 mb-4">
+                {selectedSeats.map((s) => (
+                  <span
+                    key={s.show_seat_id}
+                    className="bg-red-600/15 border border-red-600/40 text-red-300 text-xs px-2 py-1 rounded"
+                  >
+                    {s.seat_row}
+                    {s.seat_col} · ${s.price}
+                  </span>
+                ))}
+              </div>
+
+              {/* food in cart */}
+              {foodLines.length > 0 && (
+                <div className="mb-4 space-y-1.5">
+                  {foodLines.map((l) => (
+                    <div key={l.item.id} className="flex justify-between items-center text-xs text-gray-300">
+                      <span className="truncate pr-2">
+                        {l.qty}× {isKhmer && l.item.nameKm ? l.item.nameKm : l.item.name}
+                      </span>
+                      <span className="font-mono text-gray-400 flex-none">
+                        ${(l.item.price * l.qty).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-          </div>
+              )}
 
-          {/* Legend */}
-          <div className="flex flex-wrap gap-4 justify-center mt-8 text-xs text-gray-400">
-            <Legend cls="bg-gray-800 border border-gray-700" label={t("Standard", "ធម្មតា")} />
-            <Legend cls="bg-green-500/30 border border-green-500/50" label={t("Premium", "ពិសេស")} />
-            <Legend cls="bg-yellow-500/30 border border-yellow-500/60" label="VIP" />
-            <Legend cls="bg-red-600" label={t("Selected", "បានជ្រើស")} />
-            <Legend cls="bg-gray-700 opacity-40" label={t("Booked", "កក់រួច")} />
-          </div>
+              {/* Promotions */}
+              <div className="mb-5">
+                <h3 className="text-sm font-medium mb-2">{t("Promotions", "ការបញ្ចុះតម្លៃ")}</h3>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {PROMOS.map((p) => (
+                    <button
+                      key={p.code}
+                      type="button"
+                      onClick={() => setCoupon(coupon === p.code ? "" : p.code)}
+                      className={`text-[10px] px-2 py-1 rounded-full border transition ${
+                        coupon === p.code
+                          ? "bg-red-600 border-red-600 text-white"
+                          : "bg-white/5 border-white/10 text-gray-300 hover:border-red-600/60"
+                      }`}
+                    >
+                      {p.code} · -{p.pct}%
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+                  placeholder={t("Or type a code", "ឬវាយកូដ")}
+                  className="w-full bg-[#0D0D0D] border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
+                />
+              </div>
 
-          {/* ---------- Snacks & drinks ---------- */}
-          {menu.length > 0 && (
-            <div className="mt-10 border border-gray-800 rounded-2xl overflow-hidden">
+              <div>
+                <h3 className="text-sm font-medium mb-2">{t("Payment", "ការទូទាត់")}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-5">
+                  {PAYMENTS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => setMethod(p.key)}
+                      className={`flex items-center justify-center gap-1.5 p-2.5 rounded-lg text-xs transition border ${
+                        method === p.key
+                          ? "bg-red-600 border-red-600 text-white"
+                          : "bg-white/5 border-white/10 hover:border-white/25 text-gray-300"
+                      }`}
+                    >
+                      <p.icon className="w-4 h-4" />
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-white/10 pt-4 space-y-1 text-sm">
+                <Row label={t("Seats", "កៅអី")} val={selectedSeats.length} />
+                <Row label={t("Seat total", "តម្លៃកៅអី")} val={`$${seatTotal.toFixed(2)}`} />
+                {foodTotal > 0 && <Row label={t("Snacks", "អាហារ")} val={`$${foodTotal.toFixed(2)}`} />}
+                <div className="flex justify-between pt-1 text-gray-300">
+                  <span>{t("Subtotal", "សរុបរង")}</span>
+                  <span>${subtotal.toFixed(2)}</span>
+                </div>
+                {estDiscount > 0 && (
+                  <div className="flex justify-between text-red-400">
+                    <span>
+                      {t("Discount", "បញ្ចុះតម្លៃ")} ({promo.pct}%)
+                    </span>
+                    <span>−${estDiscount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-1 font-bold text-white text-base">
+                  <span>{t("Total", "សរុប")}</span>
+                  <span>${estTotal.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {error && <p className="text-red-400 text-xs mt-3">{error}</p>}
+
               <button
+                type="button"
+                onClick={checkout}
+                disabled={busy || !selected.length}
+                className="w-full mt-5 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed p-3 rounded-lg font-semibold transition"
+              >
+                {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
+                {t("Pay", "ទូទាត់")} ${estTotal.toFixed(2)}
+              </button>
+
+              {!user && (
+                <p className="text-xs text-gray-500 mt-3 text-center">
+                  {t("You'll be asked to log in.", "អ្នកនឹងត្រូវចូលគណនីជាមុនសិន។")}{" "}
+                  <Link to="/Login" className="text-red-400">
+                    {t("Login", "ចូលគណនី")}
+                  </Link>
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* ---------- Snacks & drinks (step 1) ---------- */}
+          {step === 0 && menu.length > 0 && (
+            <div className="mt-10 border border-white/10 rounded-xl overflow-hidden">
+              <button
+                type="button"
                 onClick={() => setFoodOpen((o) => !o)}
-                className="w-full flex items-center justify-between px-5 py-4 bg-gray-900 hover:bg-gray-800 transition"
+                className="w-full flex items-center justify-between px-5 py-4 bg-[#1A1A1A] hover:bg-[#222] transition"
               >
                 <span className="flex items-center gap-2 font-semibold">
-                  <Popcorn className="w-5 h-5 text-yellow-500" />
+                  <Popcorn className="w-5 h-5 text-red-500" />
                   {t("Add snacks & drinks", "បន្ថែមអាហារ និងភេសជ្ជៈ")}
                   {cartCount > 0 && (
-                    <span className="bg-red-600 text-white text-xs rounded-full px-2 py-0.5">
-                      {cartCount}
-                    </span>
+                    <span className="bg-red-600 text-white text-xs rounded-full px-2 py-0.5">{cartCount}</span>
                   )}
                 </span>
                 <span className="flex items-center gap-3 text-sm text-gray-400">
-                  {foodTotal > 0 && (
-                    <span className="text-yellow-400 font-mono">+${foodTotal.toFixed(2)}</span>
-                  )}
-                  <ChevronDown
-                    className={`w-5 h-5 transition-transform ${foodOpen ? "rotate-180" : ""}`}
-                  />
+                  {foodTotal > 0 && <span className="text-white font-mono">+${foodTotal.toFixed(2)}</span>}
+                  <ChevronDown className={`w-5 h-5 transition-transform ${foodOpen ? "rotate-180" : ""}`} />
                 </span>
               </button>
 
               {foodOpen && (
-                <div className="p-5 bg-gray-950/60">
+                <div className="p-5 bg-[#0D0D0D]/60">
                   {/* category tabs */}
                   <div className="flex gap-2 mb-5 flex-wrap">
                     {CATEGORIES.map((c) => {
@@ -343,11 +510,10 @@ export default function Booking() {
                       return (
                         <button
                           key={c.key}
+                          type="button"
                           onClick={() => setTab(c.key)}
                           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
-                            tab === c.key
-                              ? "bg-red-600 text-white"
-                              : "bg-gray-800 text-gray-300 hover:bg-gray-700"
+                            tab === c.key ? "bg-red-600 text-white" : "bg-white/5 text-gray-300 hover:bg-white/10"
                           }`}
                         >
                           {t(c.en, c.km)}
@@ -366,36 +532,27 @@ export default function Booking() {
                           <div
                             key={item.id}
                             className={`flex gap-3 items-center rounded-xl p-3 border transition ${
-                              qty
-                                ? "bg-red-600/10 border-red-600/40"
-                                : "bg-gray-900 border-gray-800 hover:border-gray-700"
+                              qty ? "bg-red-600/10 border-red-600/40" : "bg-[#1A1A1A] border-white/10 hover:border-white/20"
                             }`}
                           >
                             {item.image && (
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                className="w-14 h-14 rounded-lg object-cover flex-none"
-                              />
+                              <img src={item.image} alt={item.name} className="w-14 h-14 rounded-lg object-cover flex-none" />
                             )}
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-semibold truncate">
                                 {isKhmer && item.nameKm ? item.nameKm : item.name}
                               </p>
                               {item.description && (
-                                <p className="text-[11px] text-gray-500 truncate">
-                                  {item.description}
-                                </p>
+                                <p className="text-[11px] text-gray-500 truncate">{item.description}</p>
                               )}
-                              <p className="text-sm text-yellow-400 font-mono mt-0.5">
-                                ${item.price.toFixed(2)}
-                              </p>
+                              <p className="text-sm text-red-400 font-mono mt-0.5">${item.price.toFixed(2)}</p>
                             </div>
 
                             {qty === 0 ? (
                               <button
+                                type="button"
                                 onClick={() => addItem(item.id)}
-                                className="flex-none bg-gray-800 hover:bg-red-600 w-8 h-8 rounded-lg flex items-center justify-center transition"
+                                className="flex-none bg-white/10 hover:bg-red-600 w-8 h-8 rounded-lg flex items-center justify-center transition"
                                 aria-label={t("Add", "បន្ថែម")}
                               >
                                 <Plus className="w-4 h-4" />
@@ -403,15 +560,19 @@ export default function Booking() {
                             ) : (
                               <div className="flex-none flex items-center gap-1.5">
                                 <button
+                                  type="button"
                                   onClick={() => removeItem(item.id)}
-                                  className="bg-gray-800 hover:bg-gray-700 w-7 h-7 rounded-md flex items-center justify-center"
+                                  className="bg-white/10 hover:bg-white/20 w-7 h-7 rounded-md flex items-center justify-center"
+                                  aria-label={t("Remove one", "ដកមួយ")}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
                                 <span className="w-5 text-center text-sm font-bold">{qty}</span>
                                 <button
+                                  type="button"
                                   onClick={() => addItem(item.id)}
                                   className="bg-red-600 hover:bg-red-500 w-7 h-7 rounded-md flex items-center justify-center"
+                                  aria-label={t("Add one", "បន្ថែមមួយ")}
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                 </button>
@@ -425,139 +586,47 @@ export default function Booking() {
               )}
             </div>
           )}
+        </main>
+
+        {/* ---------- right: date / time / type (desktop) ---------- */}
+        <aside className="hidden lg:flex flex-col gap-8 pt-[88px]">{showInfo}</aside>
+      </div>
+
+      {/* ---------- phone: sticky action bar ---------- */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D0D0D]/95 backdrop-blur border-t border-white/10 px-4 py-3 flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] text-gray-500">
+            {selectedSeats.length} {t("seat(s)", "កៅអី")}
+          </p>
+          <p className="text-lg font-semibold">${(step === 0 ? subtotal : estTotal).toFixed(2)}</p>
         </div>
-
-        {/* Order summary */}
-        <div className="bg-gray-900 rounded-2xl p-6 h-fit lg:sticky lg:top-24 border border-gray-800">
-          <h2 className="text-lg font-bold mb-4">{t("Your Order", "ការកម្មង់របស់អ្នក")}</h2>
-
-          {selectedSeats.length === 0 ? (
-            <p className="text-gray-500 text-sm mb-4">
-              {t("Tap seats to select them.", "ចុចលើកៅអីដើម្បីជ្រើសរើស។")}
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2 mb-4">
-              {selectedSeats.map((s) => (
-                <span
-                  key={s.show_seat_id}
-                  className="bg-red-600/20 border border-red-600/40 text-red-300 text-xs px-2 py-1 rounded"
-                >
-                  {s.seat_row}
-                  {s.seat_col} · ${s.price}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* food in cart */}
-          {foodLines.length > 0 && (
-            <div className="mb-4 space-y-1.5">
-              {foodLines.map((l) => (
-                <div
-                  key={l.item.id}
-                  className="flex justify-between items-center text-xs text-gray-300"
-                >
-                  <span className="truncate pr-2">
-                    {l.qty}× {isKhmer && l.item.nameKm ? l.item.nameKm : l.item.name}
-                  </span>
-                  <span className="font-mono text-gray-400 flex-none">
-                    ${(l.item.price * l.qty).toFixed(2)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Promotions */}
-          <div className="mb-4">
-            <h3 className="text-sm font-medium mb-2">{t("Promotions", "ការបញ្ចុះតម្លៃ")}</h3>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {PROMOS.map((p) => (
-                <button
-                  key={p.code}
-                  onClick={() => setCoupon(coupon === p.code ? "" : p.code)}
-                  className={`text-[10px] px-2 py-1 rounded-full border transition ${
-                    coupon === p.code
-                      ? "bg-green-600 border-green-500 text-white"
-                      : "bg-gray-800 border-gray-700 text-gray-300 hover:border-green-600"
-                  }`}
-                >
-                  {p.code} · -{p.pct}%
-                </button>
-              ))}
-            </div>
-            <input
-              value={coupon}
-              onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-              placeholder={t("Or type a code", "ឬវាយកូដ")}
-              className="w-full bg-gray-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-red-500"
-            />
-          </div>
-
-          <div>
-            <h3 className="text-sm font-medium mb-2">{t("Payment", "ការទូទាត់")}</h3>
-            <div className="grid grid-cols-2 gap-2 mb-4">
-              {PAYMENTS.map((p) => (
-                <button
-                  key={p.key}
-                  onClick={() => setMethod(p.key)}
-                  className={`flex items-center justify-center gap-1.5 p-2 rounded-lg text-xs transition ${
-                    method === p.key
-                      ? "bg-red-600 text-white"
-                      : "bg-gray-800 hover:bg-gray-700 text-gray-300"
-                  }`}
-                >
-                  <p.icon className="w-4 h-4" />
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 pt-4 space-y-1 text-sm">
-            <Row label={t("Seats", "កៅអី")} val={selectedSeats.length} />
-            <Row label={t("Seat total", "តម្លៃកៅអី")} val={`$${seatTotal.toFixed(2)}`} />
-            {foodTotal > 0 && (
-              <Row label={t("Snacks", "អាហារ")} val={`$${foodTotal.toFixed(2)}`} />
-            )}
-            <div className="flex justify-between pt-1 text-gray-300">
-              <span>{t("Subtotal", "សរុបរង")}</span>
-              <span>${subtotal.toFixed(2)}</span>
-            </div>
-            {estDiscount > 0 && (
-              <div className="flex justify-between text-green-400">
-                <span>
-                  {t("Discount", "បញ្ចុះតម្លៃ")} ({promo.pct}%)
-                </span>
-                <span>−${estDiscount.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between pt-1 font-bold text-white text-base">
-              <span>{t("Total", "សរុប")}</span>
-              <span>${estTotal.toFixed(2)}</span>
-            </div>
-          </div>
-
-          {error && <p className="text-red-400 text-xs mt-3">{error}</p>}
-
+        {step === 0 ? (
+          <>
+            <button
+              type="button"
+              onClick={cancel}
+              className="border border-red-600 text-red-500 px-4 py-2.5 rounded font-semibold text-xs uppercase"
+            >
+              {t("Cancel", "បោះបង់")}
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!selected.length}
+              className="bg-red-600 disabled:opacity-40 px-6 py-2.5 rounded font-semibold text-xs uppercase"
+            >
+              {t("Next", "បន្ទាប់")}
+            </button>
+          </>
+        ) : (
           <button
-            onClick={checkout}
-            disabled={busy || !selected.length}
-            className="w-full mt-4 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed p-3 rounded-lg font-semibold transition"
+            type="button"
+            onClick={goBack}
+            className="border border-white/20 text-gray-300 px-4 py-2.5 rounded font-semibold text-xs uppercase"
           >
-            {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
-            {t("Pay", "ទូទាត់")} ${estTotal.toFixed(2)}
+            {t("Back", "ត្រឡប់")}
           </button>
-
-          {!user && (
-            <p className="text-xs text-gray-500 mt-3 text-center">
-              {t("You'll be asked to log in.", "អ្នកនឹងត្រូវចូលគណនីជាមុនសិន។")}{" "}
-              <Link to="/Login" className="text-red-400">
-                {t("Login", "ចូលគណនី")}
-              </Link>
-            </p>
-          )}
-        </div>
+        )}
       </div>
 
       {/* ---------- KHQR payment modal ---------- */}
@@ -644,12 +713,6 @@ export default function Booking() {
   );
 }
 
-const Legend = ({ cls, label }) => (
-  <span className="flex items-center gap-1.5">
-    <span className={`w-4 h-4 rounded-t-md rounded-b-sm ${cls}`} />
-    {label}
-  </span>
-);
 const Row = ({ label, val }) => (
   <div className="flex justify-between text-gray-300">
     <span>{label}</span>

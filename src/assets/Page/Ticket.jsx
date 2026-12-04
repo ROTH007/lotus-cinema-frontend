@@ -4,6 +4,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { Loader2, Printer, Star } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { BookingsAPI } from "../../api/client";
+import BookingSteps from "../Booking/BookingSteps";
 
 export default function Ticket() {
   const { bookingId } = useParams();
@@ -28,8 +29,11 @@ export default function Ticket() {
   const primaryQR = b.seats[0]?.qr_code || b.booking_ref;
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white pt-24 pb-16 px-4 print:bg-white print:text-black">
+    <div className="min-h-screen bg-gray-950 text-white pt-24 md:pt-36 pb-16 px-4 print:bg-white print:text-black">
       <div className="max-w-md mx-auto">
+        <div className="mb-8 print:hidden">
+          <BookingSteps active={2} />
+        </div>
         {/* Ticket */}
         <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl overflow-hidden shadow-2xl border border-gray-700 print:border-black">
           {/* Top */}

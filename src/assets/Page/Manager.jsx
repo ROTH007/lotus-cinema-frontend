@@ -480,7 +480,7 @@ function MovieForm({ t, movie, genres, onClose, onSaved }) {
 }
 
 /* ---------- Showtimes ---------- */
-const SCREEN_TYPES = ["2D", "3D", "IMAX", "4DX", "VIP"];
+const SCREEN_TYPES = ["2D", "3D", "IMAX", "SCREENX", "4DX", "VIP"];
 
 function Showtimes({ t }) {
   const [movies, setMovies] = useState([]);
