@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useLanguage } from "../../context/LanguageContext";
-import { BannersAPI } from "../../api/client";
+import { BannersAPI, PopupsAPI } from "../../api/client";
 import NowShowing from "./NowShowing";
 import { ComingSoonSection, LocationsSection } from "./HomeSections";
 import PromoPopup from "../Home/PromoPopup";
@@ -14,18 +14,19 @@ function Homes() {
   // Banner movies: chosen by the manager (Manager → Banner), or the first
   // Now Showing movies when nothing has been chosen.
   const [featured, setFeatured] = useState([]);
-  // Promo popup = the first banner the manager chose (none for the automatic list).
-  const [popupMovie, setPopupMovie] = useState(null);
-
   useEffect(() => {
     BannersAPI.list()
-      .then((b) => {
-        const list = b.movies.filter((m) => m.banner || m.poster);
-        setFeatured(list);
-        setPopupMovie(b.custom && list.length ? list[0] : null);
-      })
+      .then((b) => setFeatured(b.movies.filter((m) => m.banner || m.poster)))
       .catch(() => {})
       .finally(() => setLoading(false));
+  }, []);
+
+  // Promo popup from Manager → Popup (null = none active today)
+  const [popup, setPopup] = useState(null);
+  useEffect(() => {
+    PopupsAPI.active()
+      .then((r) => setPopup(r.popup || null))
+      .catch(() => setPopup(null));
   }, []);
 
   // Keep the cinematic intro on screen a moment, but never longer than the data fetch needs.
@@ -525,7 +526,7 @@ function Homes() {
       <LocationsSection />
 
       {/* Promo popup: 3 s after the homepage appears, once per session */}
-      <PromoPopup movie={popupMovie} ready={!loading} />
+      <PromoPopup popup={popup} ready={!loading} />
     </div>
   );
 }

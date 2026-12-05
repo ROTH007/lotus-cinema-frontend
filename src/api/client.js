@@ -109,6 +109,30 @@ export const BannersAPI = {
   save: (movieIds) => api(`/banners`, { method: "PUT", body: { movieIds } }),
 };
 
+// Homepage promo popups (Manager → Popup). active() and images are public;
+// everything else is manager-only on the server.
+export const PopupsAPI = {
+  active: () => api(`/popups/active`),
+  list: () => api(`/popups`),
+  create: (popup) => api(`/popups`, { method: "POST", body: popup }),
+  update: (id, popup) => api(`/popups/${id}`, { method: "PUT", body: popup }),
+  remove: (id) => api(`/popups/${id}`, { method: "DELETE" }),
+  // Sends the file's raw bytes; the server checks the type from the bytes
+  // (JPG/PNG/WebP only) and the size (1 MB max).
+  async uploadImage(file) {
+    const headers = { "Content-Type": "application/octet-stream" };
+    if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
+    const res = await fetch(`${API_BASE}/api/popups/image`, { method: "POST", headers, body: file });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Upload failed");
+    return data; // { imageUrl: "/api/popups/image/12", mime, bytes }
+  },
+};
+
+// Images uploaded to our own API are stored as "/api/..." paths. Prefix the
+// API host so they also load when the backend is on another domain.
+export const assetUrl = (url) => (url && url.startsWith("/api/") ? `${API_BASE}${url}` : url);
+
 export const ManagerAPI = {
   dashboard: () => api(`/manager/dashboard`),
   bookings: () => api(`/manager/bookings`),
