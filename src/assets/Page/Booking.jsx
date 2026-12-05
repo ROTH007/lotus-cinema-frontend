@@ -15,7 +15,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { QRCodeCanvas } from "qrcode.react";
-import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI, MoviesAPI } from "../../api/client";
+import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI, BakongAPI, MoviesAPI } from "../../api/client";
 import { readSnackCart, clearSnackCart } from "../Snacks/snackCart";
 import BookingHero from "../Booking/BookingHero";
 import BookingSteps from "../Booking/BookingSteps";
@@ -65,7 +65,10 @@ export default function Booking() {
   const [tab, setTab] = useState("POPCORN");
 
   // KHQR payment modal
-  const [pay, setPay] = useState(null); // { bookingId, khqr, total }
+  const [pay, setPay] = useState(null); // { bookingId, khqr, total, live?, expiresAt? }
+  // Bakong live mode only: PENDING | PAID | EXPIRED, and whether the last check failed
+  const [payStatus, setPayStatus] = useState("PENDING");
+  const [checkFailed, setCheckFailed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [acledaLive, setAcledaLive] = useState(false);
 
@@ -104,7 +107,10 @@ export default function Booking() {
   // 5-minute countdown while the KHQR is on screen
   useEffect(() => {
     if (!pay) return;
-    setSecondsLeft(300);
+    // live mode: count down to the server's expiry; demo mode: 5 minutes
+    setSecondsLeft(
+      pay.expiresAt ? Math.max(0, Math.round((Date.parse(pay.expiresAt) - Date.now()) / 1000)) : 300
+    );
     const id = setInterval(() => {
       setSecondsLeft((s) => {
         if (s <= 1) {
@@ -116,6 +122,38 @@ export default function Booking() {
     }, 1000);
     return () => clearInterval(id);
   }, [pay]);
+
+  // Bakong live mode: ask the server every 5 s whether the payment arrived.
+  // Only the server (after Bakong confirms) can mark the booking paid.
+  useEffect(() => {
+    if (!pay?.live) return;
+    setPayStatus("PENDING");
+    setCheckFailed(false);
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const r = await BakongAPI.check(pay.bookingId);
+        if (stopped) return;
+        setCheckFailed(false);
+        if (r.status === "PAID") {
+          stopped = true;
+          setPayStatus("PAID");
+          navigate(`/ticket/${pay.bookingId}`);
+        } else if (r.status === "EXPIRED") {
+          stopped = true;
+          setPayStatus("EXPIRED");
+        }
+      } catch {
+        if (!stopped) setCheckFailed(true); // keep waiting; try again next tick
+      }
+    };
+    tick();
+    const id = setInterval(() => !stopped && tick(), 5000);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [pay, navigate]);
 
   if (error && !data)
     return <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 text-center">{error}</div>;
@@ -186,6 +224,12 @@ export default function Booking() {
       // to ACLEDA's own KHQR page (a real, scannable payment). Otherwise fall
       // back to the locally generated demo QR.
       if (method === "ABA" || method === "KHQR") {
+        // Bakong live mode: the server made this booking PENDING with a
+        // real, one-time KHQR. Show it and wait for Bakong's confirmation.
+        if (res.paymentStatus === "PENDING") {
+          setPay({ bookingId: res.bookingId, khqr: res.khqrString, total: res.total, live: true, expiresAt: res.expiresAt });
+          return;
+        }
         if (acledaLive) {
           try {
             const p = await AcledaAPI.pay(res.bookingId);
@@ -647,7 +691,55 @@ export default function Booking() {
                 ${pay.total.toFixed(2)} <span className="text-base font-medium text-gray-500">USD</span>
               </p>
 
-              {secondsLeft > 0 ? (
+              {pay.live ? (
+                payStatus === "EXPIRED" || secondsLeft === 0 ? (
+                  <div className="my-6">
+                    <p className="text-red-600 font-semibold mb-2">
+                      {t("QR expired. No payment was received.", "QR ផុតកំណត់។ មិនបានទទួលការទូទាត់ទេ។")}
+                    </p>
+                    <p className="text-xs text-gray-500 mb-4">
+                      {t(
+                        "Your seats will be released. If you paid, please contact us with your booking reference.",
+                        "កៅអីរបស់អ្នកនឹងត្រូវដោះលែង។ បើអ្នកបានបង់ សូមទាក់ទងយើងជាមួយលេខកក់។"
+                      )}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setPay(null);
+                        ShowtimesAPI.seats(showtimeId).then(setData);
+                        setSelected([]);
+                      }}
+                      className="w-full bg-gray-900 text-white py-3 rounded-xl font-semibold"
+                    >
+                      {t("Choose seats again", "ជ្រើសកៅអីម្តងទៀត")}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Real one-time KHQR with the amount inside (NBC format). */}
+                    <div className="my-5 flex justify-center">
+                      <div className="p-3 border-2 border-gray-200 rounded-2xl bg-white">
+                        <QRCodeCanvas value={pay.khqr} size={220} includeMargin={false} aria-label="KHQR" />
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-700 font-semibold mb-1">
+                      {t("Scan with your bank app", "ស្កេនដោយកម្មវិធីធនាគាររបស់អ្នក")}
+                    </p>
+                    <p className="text-xs text-gray-500 mb-4">
+                      {t("The amount is already in the QR.", "ចំនួនទឹកប្រាក់មានក្នុង QR រួចហើយ។")}
+                    </p>
+                    <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 text-sm text-gray-700 mb-4">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#E21A2C]" />
+                      {checkFailed
+                        ? t("Can't reach the payment check right now — retrying…", "មិនអាចពិនិត្យការទូទាត់ពេលនេះ — កំពុងព្យាយាមម្តងទៀត…")
+                        : t("Waiting for your payment…", "កំពុងរង់ចាំការទូទាត់របស់អ្នក…")}
+                    </p>
+                    <button onClick={() => setPay(null)} className="w-full text-gray-500 text-sm py-2">
+                      {t("Close (seats stay held until the QR expires)", "បិទ (កៅអីនៅរក្សារហូតដល់ QR ផុតកំណត់)")}
+                    </button>
+                  </>
+                )
+              ) : secondsLeft > 0 ? (
                 <>
                   {/* Real bank QR image. It carries the account identity but no
                       amount, so the amount is shown clearly above it for the

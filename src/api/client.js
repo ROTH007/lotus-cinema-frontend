@@ -109,6 +109,13 @@ export const BannersAPI = {
   save: (movieIds) => api(`/banners`, { method: "PUT", body: { movieIds } }),
 };
 
+// Bakong KHQR (live mode): is it on, and has this booking been paid?
+// check() returns { status: "PENDING" | "PAID" | "EXPIRED", expiresAt }.
+export const BakongAPI = {
+  status: () => api(`/bakong/status`),
+  check: (bookingId) => api(`/bakong/check/${bookingId}`),
+};
+
 // Homepage promo popups (Manager → Popup). active() and images are public;
 // everything else is manager-only on the server.
 export const PopupsAPI = {
