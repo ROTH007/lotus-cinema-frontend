@@ -42,7 +42,11 @@ export async function api(path, { method = "GET", body } = {}) {
   });
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  if (!res.ok) {
+    const err = new Error(data.error || "Something went wrong");
+    err.status = res.status; // e.g. 429 from the coupon check
+    throw err;
+  }
   return data;
 }
 
@@ -76,9 +80,19 @@ export const ShowtimesAPI = {
 
 export const BookingsAPI = {
   create: (b) => api(`/bookings`, { method: "POST", body: b }),
+  // Server-side price (same calculation as create). Public.
+  // { showtimeId, showSeatIds, food, couponCode } ->
+  // { seatTotal, foodTotal, subtotal, discountPct, discount, total, coupon }
+  quote: (payload) => api(`/bookings/quote`, { method: "POST", body: payload }),
   mine: () => api(`/bookings/mine`),
   get: (id) => api(`/bookings/${id}`),
   cancel: (id) => api(`/bookings/${id}/cancel`, { method: "POST" }),
+};
+
+// Promo codes: check(code) -> { valid, code, pct, reason? }. Rate limited
+// on the server (10 per minute) -> error with status 429.
+export const CouponsAPI = {
+  check: (code) => api(`/coupons/check`, { method: "POST", body: { code } }),
 };
 
 export const FavoritesAPI = {

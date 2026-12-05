@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   CreditCard,
@@ -15,7 +15,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { QRCodeCanvas } from "qrcode.react";
-import { ShowtimesAPI, BookingsAPI, ConcessionsAPI, AcledaAPI, BakongAPI, MoviesAPI } from "../../api/client";
+import { ShowtimesAPI, BookingsAPI, CouponsAPI, ConcessionsAPI, AcledaAPI, BakongAPI, MoviesAPI } from "../../api/client";
 import { readSnackCart, clearSnackCart } from "../Snacks/snackCart";
 import BookingHero from "../Booking/BookingHero";
 import BookingSteps from "../Booking/BookingSteps";
@@ -39,12 +39,6 @@ const PAYMENTS = [
   { key: "PAYPAL", label: "PayPal", icon: Wallet },
 ];
 
-const PROMOS = [
-  { code: "WELCOME10", pct: 10 },
-  { code: "STUDENT20", pct: 20 },
-  { code: "LOTUS15", pct: 15 },
-];
-
 export default function Booking() {
   const { showtimeId } = useParams();
   const { t, isKhmer } = useLanguage();
@@ -53,7 +47,11 @@ export default function Booking() {
 
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState([]); // show_seat_id[]
-  const [coupon, setCoupon] = useState("");
+  // Promo code: only a code the server said is valid counts as applied.
+  const [couponInput, setCouponInput] = useState("");
+  const [applied, setApplied] = useState(null); // { code, pct } | null
+  const [couponMsg, setCouponMsg] = useState(null); // { ok, text } | null
+  const [checking, setChecking] = useState(false);
   const [method, setMethod] = useState("KHQR");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -155,6 +153,63 @@ export default function Booking() {
     };
   }, [pay, navigate]);
 
+  // ---------- server price (POST /api/bookings/quote) ----------
+  // The exact input the booking will be sent with. Only an applied (server-
+  // checked) code goes in; text typed but not applied is ignored.
+  const quoteInput = useMemo(() => {
+    if (!selected.length) return null;
+    const food = Object.entries(cart)
+      .filter(([id, q]) => q > 0 && menu.some((m) => m.id === Number(id)))
+      .map(([id, q]) => ({ itemId: Number(id), quantity: q }));
+    return {
+      showtimeId: Number(showtimeId),
+      showSeatIds: selected,
+      food,
+      ...(applied ? { couponCode: applied.code } : {}),
+    };
+  }, [selected, cart, menu, applied, showtimeId]);
+  const quoteKey = quoteInput ? JSON.stringify(quoteInput) : "";
+
+  const [quote, setQuote] = useState(null); // server reply + { key, input }
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+
+  // Re-quote ~300 ms after seats, snacks or the applied code change.
+  // Replies for an older input are dropped.
+  useEffect(() => {
+    if (!quoteInput) {
+      setQuote(null);
+      setQuoteError("");
+      setQuoteLoading(false);
+      return;
+    }
+    let stale = false;
+    setQuoteLoading(true);
+    setQuoteError("");
+    const id = setTimeout(async () => {
+      try {
+        const q = await BookingsAPI.quote(quoteInput);
+        if (!stale) setQuote({ ...q, key: quoteKey, input: quoteInput });
+      } catch (e) {
+        if (stale) return;
+        setQuote(null);
+        setQuoteError(
+          e.status
+            ? e.message
+            : t("Could not get the price. Check your connection and try again.", "មិនអាចយកតម្លៃបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។")
+        );
+      } finally {
+        if (!stale) setQuoteLoading(false);
+      }
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(id);
+    };
+    // quoteKey captures every field of quoteInput
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey]);
+
   if (error && !data)
     return <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 text-center">{error}</div>;
   if (!data)
@@ -166,17 +221,57 @@ export default function Booking() {
 
   const selectedSeats = data.seats.filter((s) => selected.includes(s.show_seat_id));
 
-  const seatTotal = selectedSeats.reduce((a, s) => a + s.price, 0);
   const foodLines = Object.entries(cart)
     .filter(([, q]) => q > 0)
     .map(([id, q]) => ({ item: menu.find((m) => m.id === Number(id)), qty: q }))
     .filter((l) => l.item);
-  const foodTotal = foodLines.reduce((a, l) => a + l.item.price * l.qty, 0);
-  const subtotal = Math.round((seatTotal + foodTotal) * 100) / 100;
+  // Only for the "+$x" badge on the snack picker; every total below is the server's.
+  const snackPickerSum = foodLines.reduce((a, l) => a + l.item.price * l.qty, 0);
 
-  const promo = PROMOS.find((p) => p.code === coupon.trim().toUpperCase());
-  const estDiscount = promo ? Math.round(subtotal * (promo.pct / 100) * 100) / 100 : 0;
-  const estTotal = Math.round((subtotal - estDiscount) * 100) / 100;
+  // All totals come from the server quote. While a new quote is on its way
+  // the last one stays on screen and Pay is disabled.
+  const money = (v) => `$${(Number(v) || 0).toFixed(2)}`;
+  const q = quote && selected.length ? quote : null;
+  const quoteFresh = !!quote && quote.key === quoteKey && !quoteLoading;
+  // The applied code stopped being valid (e.g. expired since it was checked):
+  // the server won't take it, so the customer must remove it first.
+  const couponRejected = !!q?.coupon && !q.coupon.valid;
+  const canPay = !busy && !!selected.length && quoteFresh && !quoteError && !couponRejected;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMsg({ ok: false, text: t("Enter a promo code.", "សូមបញ្ចូលកូដបញ្ចុះតម្លៃ។") });
+      return;
+    }
+    setChecking(true);
+    setCouponMsg(null);
+    try {
+      const r = await CouponsAPI.check(code);
+      if (r.valid) {
+        setApplied({ code: r.code, pct: r.pct });
+        setCouponMsg({ ok: true, text: `−${r.pct}%` });
+      } else {
+        setApplied(null);
+        setCouponMsg({ ok: false, text: r.reason });
+      }
+    } catch (e) {
+      setCouponMsg({
+        ok: false,
+        text:
+          e.status === 429
+            ? t("Too many attempts, wait a minute", "ព្យាយាមច្រើនដងពេក សូមរង់ចាំមួយនាទី")
+            : e.message,
+      });
+    } finally {
+      setChecking(false);
+    }
+  };
+  const removeCoupon = () => {
+    setApplied(null);
+    setCouponMsg(null);
+    setCouponInput("");
+  };
 
   const addItem = (id) => setCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
   const removeItem = (id) =>
@@ -210,15 +305,12 @@ export default function Booking() {
       setError(t("Please select at least one seat.", "សូមជ្រើសរើសកៅអីយ៉ាងតិចមួយ។"));
       return;
     }
+    if (!canPay) return; // price not confirmed by the server yet
     setBusy(true);
     try {
-      const res = await BookingsAPI.create({
-        showtimeId: Number(showtimeId),
-        showSeatIds: selected,
-        couponCode: coupon.trim() || undefined,
-        paymentMethod: method,
-        food: foodLines.map((l) => ({ itemId: l.item.id, quantity: l.qty })),
-      });
+      // Exactly what the quote on screen was priced with
+      // (showtimeId, showSeatIds, food, couponCode).
+      const res = await BookingsAPI.create({ ...quote.input, paymentMethod: method });
       clearSnackCart(); // snacks are now part of this booking
       // KHQR: if the server has live ACLEDA credentials, hand the customer
       // to ACLEDA's own KHQR page (a real, scannable payment). Otherwise fall
@@ -340,7 +432,7 @@ export default function Booking() {
 
           <div className="flex items-baseline justify-end gap-3 mt-5">
             <span className="text-sm text-gray-500">{t("Total:", "សរុប៖")}</span>
-            <span className="text-2xl font-light">${(step === 0 ? subtotal : estTotal).toFixed(2)}</span>
+            <span className={`text-2xl font-light ${quoteLoading ? "opacity-50" : ""}`}>{money(step === 0 ? q?.subtotal : q?.total)}</span>
           </div>
 
           {error && step === 0 && <p className="text-red-400 text-xs mt-3 text-right">{error}</p>}
@@ -430,31 +522,47 @@ export default function Booking() {
                 </div>
               )}
 
-              {/* Promotions */}
+              {/* Promo code: checked by the server (POST /api/coupons/check) */}
               <div className="mb-5">
-                <h3 className="text-sm font-medium mb-2">{t("Promotions", "ការបញ្ចុះតម្លៃ")}</h3>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {PROMOS.map((p) => (
-                    <button
-                      key={p.code}
-                      type="button"
-                      onClick={() => setCoupon(coupon === p.code ? "" : p.code)}
-                      className={`text-[10px] px-2 py-1 rounded-full border transition ${
-                        coupon === p.code
-                          ? "bg-red-600 border-red-600 text-white"
-                          : "bg-white/5 border-white/10 text-gray-300 hover:border-red-600/60"
-                      }`}
-                    >
-                      {p.code} · -{p.pct}%
+                <h3 className="text-sm font-medium mb-2">{t("Promo code", "កូដបញ្ចុះតម្លៃ")}</h3>
+                {applied ? (
+                  <div className="flex items-center justify-between bg-red-600/10 border border-red-600/40 rounded-lg px-3 py-2 text-sm">
+                    <span>
+                      <span className="font-mono">{applied.code}</span>{" "}
+                      <span className="text-red-400 font-semibold">−{applied.pct}%</span>
+                    </span>
+                    <button type="button" onClick={removeCoupon} className="text-xs text-gray-400 hover:text-white">
+                      {t("Remove", "ដកចេញ")}
                     </button>
-                  ))}
-                </div>
-                <input
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-                  placeholder={t("Or type a code", "ឬវាយកូដ")}
-                  className="w-full bg-[#0D0D0D] border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
-                />
+                  </div>
+                ) : (
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      applyCoupon();
+                    }}
+                  >
+                    <input
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder={t("Enter a code", "បញ្ចូលកូដ")}
+                      className="flex-1 min-w-0 bg-[#0D0D0D] border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600"
+                    />
+                    <button
+                      type="submit"
+                      disabled={checking}
+                      className="flex-none border border-red-600 text-red-400 hover:bg-red-600/10 disabled:opacity-50 rounded-lg px-4 text-sm font-semibold"
+                    >
+                      {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : t("Apply", "ប្រើ")}
+                    </button>
+                  </form>
+                )}
+                {couponMsg && !(applied && couponMsg.ok) && (
+                  <p className="text-xs mt-2 text-red-400" role="status">
+                    {couponMsg.text}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -480,36 +588,46 @@ export default function Booking() {
 
               <div className="border-t border-white/10 pt-4 space-y-1 text-sm">
                 <Row label={t("Seats", "កៅអី")} val={selectedSeats.length} />
-                <Row label={t("Seat total", "តម្លៃកៅអី")} val={`$${seatTotal.toFixed(2)}`} />
-                {foodTotal > 0 && <Row label={t("Snacks", "អាហារ")} val={`$${foodTotal.toFixed(2)}`} />}
+                <Row label={t("Seat total", "តម្លៃកៅអី")} val={money(q?.seatTotal)} />
+                {q?.foodTotal > 0 && <Row label={t("Snacks", "អាហារ")} val={money(q.foodTotal)} />}
                 <div className="flex justify-between pt-1 text-gray-300">
                   <span>{t("Subtotal", "សរុបរង")}</span>
-                  <span>${subtotal.toFixed(2)}</span>
+                  <span>{money(q?.subtotal)}</span>
                 </div>
-                {estDiscount > 0 && (
+                {q?.discount > 0 && (
                   <div className="flex justify-between text-red-400">
                     <span>
-                      {t("Discount", "បញ្ចុះតម្លៃ")} ({promo.pct}%)
+                      {t("Discount", "បញ្ចុះតម្លៃ")} ({q.discountPct}%)
                     </span>
-                    <span>−${estDiscount.toFixed(2)}</span>
+                    <span>−{money(q.discount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between pt-1 font-bold text-white text-base">
                   <span>{t("Total", "សរុប")}</span>
-                  <span>${estTotal.toFixed(2)}</span>
+                  <span className={quoteLoading ? "opacity-50" : ""}>{money(q?.total)}</span>
                 </div>
               </div>
 
+              {quoteError && (
+                <p className="text-red-400 text-xs mt-3" role="alert">
+                  {quoteError}
+                </p>
+              )}
+              {couponRejected && (
+                <p className="text-red-400 text-xs mt-3" role="alert">
+                  {q.coupon.reason} {t("Remove the code to continue.", "សូមដកកូដចេញ ដើម្បីបន្ត។")}
+                </p>
+              )}
               {error && <p className="text-red-400 text-xs mt-3">{error}</p>}
 
               <button
                 type="button"
                 onClick={checkout}
-                disabled={busy || !selected.length}
+                disabled={!canPay}
                 className="w-full mt-5 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed p-3 rounded-lg font-semibold transition"
               >
-                {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
-                {t("Pay", "ទូទាត់")} ${estTotal.toFixed(2)}
+                {busy || quoteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
+                {t("Pay", "ទូទាត់")} {quoteFresh ? money(quote.total) : ""}
               </button>
 
               {!user && (
@@ -539,7 +657,7 @@ export default function Booking() {
                   )}
                 </span>
                 <span className="flex items-center gap-3 text-sm text-gray-400">
-                  {foodTotal > 0 && <span className="text-white font-mono">+${foodTotal.toFixed(2)}</span>}
+                  {snackPickerSum > 0 && <span className="text-white font-mono">+${snackPickerSum.toFixed(2)}</span>}
                   <ChevronDown className={`w-5 h-5 transition-transform ${foodOpen ? "rotate-180" : ""}`} />
                 </span>
               </button>
@@ -642,7 +760,7 @@ export default function Booking() {
           <p className="text-[11px] text-gray-500">
             {selectedSeats.length} {t("seat(s)", "កៅអី")}
           </p>
-          <p className="text-lg font-semibold">${(step === 0 ? subtotal : estTotal).toFixed(2)}</p>
+          <p className={`text-lg font-semibold ${quoteLoading ? "opacity-50" : ""}`}>{money(step === 0 ? q?.subtotal : q?.total)}</p>
         </div>
         {step === 0 ? (
           <>
