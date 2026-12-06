@@ -48,6 +48,12 @@ export default function NowShowing({ showComingSoonTab = true }) {
   const [date, setDate] = useState(days[0].iso);
   const [movies, setMovies] = useState(null);
   const [soon, setSoon] = useState(null);
+
+  // "/#now-showing" (e.g. Book now on the Offers page) scrolls straight here
+  useEffect(() => {
+    if (window.location.hash === "#now-showing")
+      document.getElementById("now-showing")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
   const [expanded, setExpanded] = useState(false);
 
   // movies playing on the chosen day
@@ -74,7 +80,7 @@ export default function NowShowing({ showComingSoonTab = true }) {
 
   return (
     // Same centered container as the banner and the other home sections.
-    <section className="bg-black text-white py-12 sm:py-14">
+    <section id="now-showing" className="bg-black text-white py-12 sm:py-14 scroll-mt-16 md:scroll-mt-[108px]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Tabs */}
         <div className="flex flex-col items-center text-center mb-8">
