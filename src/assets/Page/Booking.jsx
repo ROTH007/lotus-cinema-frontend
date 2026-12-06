@@ -477,7 +477,8 @@ export default function Booking() {
 
           {step === 0 ? (
             <>
-              <div className="relative mt-8">
+              {/* decorative: the seat grid slides up over it, so it must not catch taps on row A */}
+              <div className="relative mt-8 pointer-events-none">
                 {fmt.badge && (
                   <span className="absolute right-0 top-0 z-10 text-[10px] font-bold tracking-wider bg-red-600 text-white rounded px-2 py-1">
                     {fmt.badge}
