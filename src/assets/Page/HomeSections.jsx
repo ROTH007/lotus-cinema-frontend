@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { MoviesAPI } from "../../api/client";
+import PosterImage from "./common/PosterImage";
 import { useBranches, mapsUrl } from "../Locations/useBranches";
 
 // Same centered container as the banner and NowShowing, so everything lines up.
@@ -72,7 +73,7 @@ export function ComingSoonSection() {
                 className="group rounded-xl overflow-hidden bg-[#1A1A1A] border border-white/5 hover:border-red-600/60 shadow-lg shadow-black/30 transition-all duration-300 hover:-translate-y-1"
               >
                 <div className="relative aspect-[2/3] overflow-hidden">
-                  <img
+                  <PosterImage
                     src={m.poster}
                     alt={isKhmer && m.titleKm ? m.titleKm : m.title}
                     loading="lazy"

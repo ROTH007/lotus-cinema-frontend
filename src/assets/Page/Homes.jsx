@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useLanguage } from "../../context/LanguageContext";
 import { BannersAPI, PopupsAPI } from "../../api/client";
+import PosterImage from "./common/PosterImage";
 import NowShowing from "./NowShowing";
 import { ComingSoonSection, LocationsSection } from "./HomeSections";
 import PromoPopup from "../Home/PromoPopup";
@@ -464,8 +465,9 @@ function Homes() {
         {/* blurred copy of the current banner fills the full width */}
         <div className="absolute inset-0" aria-hidden="true">
           {featured.map((movie, i) => (
-            <img
+            <PosterImage
               key={movie.id}
+              kind="banner"
               src={movie.banner || movie.poster}
               alt=""
               className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-700 ${
@@ -490,7 +492,8 @@ function Homes() {
                   i === index ? "opacity-100 z-10" : "opacity-0 pointer-events-none"
                 }`}
               >
-                <img
+                <PosterImage
+                  kind="banner"
                   src={movie.banner || movie.poster}
                   alt={movie.title}
                   className="w-full h-full object-cover"

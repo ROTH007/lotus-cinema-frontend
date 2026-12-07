@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, X, Loader2, Film } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { MoviesAPI } from "../../api/client";
+import PosterImage from "../Page/common/PosterImage";
 
 const SEARCHABLE = ["NOW_SHOWING", "COMING_SOON"];
 const MAX_RESULTS = 8;
@@ -200,19 +201,12 @@ export default function MovieSearch({ onNavigate, idPrefix = "search" }) {
                 selected ? "bg-red-600/15 border-red-600" : "border-transparent hover:bg-white/5"
               }`}
             >
-              {m.poster ? (
-                <img
-                  src={m.poster}
-                  alt=""
-                  loading="lazy"
-                  onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                  className="w-9 h-12 flex-none rounded-md object-cover bg-[#0D0D0D]"
-                />
-              ) : (
-                <span className="w-9 h-12 flex-none rounded-md bg-[#0D0D0D] flex items-center justify-center">
-                  <Film className="w-4 h-4 text-gray-600" />
-                </span>
-              )}
+              <PosterImage
+                src={m.poster}
+                alt=""
+                loading="lazy"
+                className="w-9 h-12 flex-none rounded-md object-cover bg-[#0D0D0D]"
+              />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-white truncate">{title(m)}</span>
                 <span className="block text-xs text-gray-400">

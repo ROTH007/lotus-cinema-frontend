@@ -6,6 +6,7 @@ import { Play, Heart, Star, Clock, Loader2, Ticket } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { MoviesAPI, FavoritesAPI } from "../../api/client";
+import PosterImage from "../Page/common/PosterImage";
 
 // colour per screen type
 function screenBadge(type) {
@@ -91,6 +92,7 @@ function MovieDetail() {
     );
 
   const title = isKhmer && m.titleKm ? m.titleKm : m.title;
+  const hasShowtimes = m.showtimes.length > 0;
   const genreList = (isKhmer && m.genresKm?.filter(Boolean).length ? m.genresKm : m.genres) || [];
 
   return (
@@ -106,14 +108,12 @@ function MovieDetail() {
           clipping/overlapping the section below when the poster + title + buttons
           don't fit in a short viewport height. Locks back to a fixed h from sm: up,
           same as before. */}
-      <section
-        className="relative min-h-[85vh] sm:h-[70vh] flex flex-col sm:flex-row items-end justify-start bg-cover bg-center py-8 sm:py-0"
-        style={{ backgroundImage: `url(${m.banner})` }}
-      >
+      <section className="relative min-h-[85vh] sm:h-[70vh] flex flex-col sm:flex-row items-end justify-start overflow-hidden py-8 sm:py-0">
+        <PosterImage kind="banner" src={m.banner} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
 
         <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-end justify-between w-full px-4 sm:px-8 pb-0 sm:pb-10 gap-6 sm:gap-8">
-          <img
+          <PosterImage
             src={m.poster}
             alt={title}
             className="w-36 sm:w-48 md:w-56 rounded-xl sm:rounded-2xl shadow-lg"
@@ -153,12 +153,23 @@ function MovieDetail() {
                 <Play className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> {t("Watch Trailer", "មើលវីដេអូ")}
               </a>
 
-              <a
-                href="#showtimes"
-                className="bg-green-600 hover:bg-green-500 px-5 sm:px-6 py-2 sm:py-3 rounded-full flex items-center justify-center sm:justify-start gap-2 text-sm sm:text-base font-semibold"
-              >
-                <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> {t("Book Tickets", "កក់សំបុត្រ")}
-              </a>
+              {hasShowtimes ? (
+                <a
+                  href="#showtimes"
+                  className="bg-green-600 hover:bg-green-500 px-5 sm:px-6 py-2 sm:py-3 rounded-full flex items-center justify-center sm:justify-start gap-2 text-sm sm:text-base font-semibold"
+                >
+                  <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> {t("Book Tickets", "កក់សំបុត្រ")}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-describedby="no-showtimes-note"
+                  className="bg-gray-800 text-gray-500 cursor-not-allowed px-5 sm:px-6 py-2 sm:py-3 rounded-full flex items-center justify-center sm:justify-start gap-2 text-sm sm:text-base font-semibold"
+                >
+                  <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> {t("Book Tickets", "កក់សំបុត្រ")}
+                </button>
+              )}
 
               <button
                 onClick={toggleFavorite}
@@ -170,6 +181,11 @@ function MovieDetail() {
                 {isFavorite ? t("Favorited", "បានចូលចិត្ត") : t("Favorite", "ចូលចិត្ត")}
               </button>
             </div>
+            {!hasShowtimes && (
+              <p id="no-showtimes-note" className="mt-3 text-sm text-gray-400">
+                {t("No showtimes yet — booking opens when screenings are added.", "មិនទាន់មានម៉ោងចាក់ទេ — អាចកក់បានពេលមានកាលវិភាគ។")}
+              </p>
+            )}
           </div>
         </div>
       </section>

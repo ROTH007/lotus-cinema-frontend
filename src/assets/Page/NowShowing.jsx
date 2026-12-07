@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Star, Clock, Loader2, CalendarDays } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { MoviesAPI, ShowtimesAPI } from "../../api/client";
+import PosterImage from "./common/PosterImage";
 
 /* 'YYYY-MM-DD' from the LOCAL date parts.
    NOT toISOString(): that converts to UTC, so in Cambodia (UTC+7)
@@ -167,7 +168,7 @@ export default function NowShowing({ showComingSoonTab = true }) {
                 className="group relative rounded-xl overflow-hidden bg-[#1A1A1A] border border-white/5 hover:border-red-600/60 shadow-lg shadow-black/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-red-900/20"
               >
                 <div className="relative aspect-[2/3] overflow-hidden">
-                  <img
+                  <PosterImage
                     src={m.poster}
                     alt={isKhmer && m.titleKm ? m.titleKm : m.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
