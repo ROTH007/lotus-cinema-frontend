@@ -32,6 +32,13 @@ export function AuthProvider({ children }) {
     return user;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const { token, user } = await AuthAPI.google(credential);
+    Auth.save(token, user);
+    setUser(user);
+    return user;
+  };
+
   const logout = () => {
     Auth.clear();
     setUser(null);
@@ -39,7 +46,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, register, logout, isManager: user?.role === "MANAGER" }}
+      value={{ user, login, register, loginWithGoogle, logout, isManager: user?.role === "MANAGER" }}
     >
       {children}
     </AuthContext.Provider>

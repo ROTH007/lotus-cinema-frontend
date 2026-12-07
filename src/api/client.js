@@ -202,5 +202,6 @@ export const AuthAPI = {
   login: (email, password) =>
     api(`/auth/login`, { method: "POST", body: { email, password } }),
   register: (payload) => api(`/auth/register`, { method: "POST", body: payload }),
+  google: (credential) => api(`/auth/google`, { method: "POST", body: { credential } }),
   me: () => api(`/auth/me`),
 };

@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
+import GoogleSignIn from "./GoogleSignIn";
 
 function Login() {
   const { t } = useLanguage();
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState("login");
@@ -34,6 +35,19 @@ function Login() {
       navigate(user.role === "MANAGER" ? "/manager" : "/");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onGoogle = async (credential) => {
+    setError("");
+    setBusy(true);
+    try {
+      const user = await loginWithGoogle(credential);
+      navigate(user.role === "MANAGER" ? "/manager" : "/");
+    } catch (err) {
+      setError(err.message || t("Google sign-in failed. Please try again.", "ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។"));
     } finally {
       setBusy(false);
     }
@@ -143,6 +157,12 @@ function Login() {
                   : t("Create Account", "បង្កើតគណនី")}
               </button>
             </form>
+
+            <GoogleSignIn
+              onCredential={onGoogle}
+              text={mode === "login" ? "signin_with" : "signup_with"}
+              label={t("or", "ឬ")}
+            />
           </div>
 
           <div className="hidden md:block md:w-1/2">
