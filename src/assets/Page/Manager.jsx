@@ -26,6 +26,7 @@ import ManagerBanners from "./ManagerBanners";
 import ManagerPopups from "./ManagerPopups";
 import ManagerOffers from "./ManagerOffers";
 import ManagerLocations from "./ManagerLocations";
+import ManagerCustomers from "./ManagerCustomers";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI } from "../../api/client";
@@ -40,6 +41,7 @@ const TABS = [
   { key: "showtimes", icon: CalendarClock, en: "Showtimes", km: "ម៉ោងបញ្ចាំង" },
   { key: "food", icon: Popcorn, en: "Food", km: "អាហារ" },
   { key: "bookings", icon: Receipt, en: "Bookings", km: "ការកក់" },
+  { key: "customers", icon: Users, en: "Customers", km: "អតិថិជន" },
   { key: "reports", icon: BarChart3, en: "Reports", km: "របាយការណ៍" },
 ];
 
@@ -113,6 +115,7 @@ export default function Manager() {
           {tab === "showtimes" && <Showtimes t={t} />}
           {tab === "food" && <Food t={t} />}
           {tab === "bookings" && <Bookings t={t} />}
+          {tab === "customers" && <ManagerCustomers t={t} />}
           {tab === "reports" && <Reports t={t} />}
         </main>
       </div>

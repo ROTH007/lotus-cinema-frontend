@@ -194,6 +194,7 @@ export const assetUrl = (url) => (url && url.startsWith("/api/") ? `${API_BASE}$
 export const ManagerAPI = {
   dashboard: () => api(`/manager/dashboard`),
   bookings: () => api(`/manager/bookings`),
+  customers: () => api(`/manager/customers`),
   occupancy: () => api(`/manager/occupancy`),
   reports: () => api(`/manager/reports`),
 };
