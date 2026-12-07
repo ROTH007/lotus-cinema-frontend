@@ -5,7 +5,6 @@ import { AuthProvider } from "../../context/AuthContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import Navbar from "./Navbar";
 import Homes from "../Page/Homes";
-import Movie from "../Page/Movie";
 import Footer from "./Footer";
 import Buynow from "../Detailpage/Buynow";
 import Login from "../Page/Login";
@@ -30,7 +29,6 @@ function Body() {
 
           <Routes>
             <Route path="/" element={<Homes />} />
-            <Route path="/Movie" element={<Movie />} />
             <Route path="/snacks" element={<SnackPage />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/locations" element={<LocationPage />} />
@@ -53,6 +51,7 @@ function Body() {
             <Route path="/manager" element={<Manager />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
+            <Route path="/Movie" element={<Navigate to="/" replace />} />
             <Route path="/products" element={<Navigate to="/" replace />} />
           </Routes>
 

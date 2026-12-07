@@ -14,7 +14,6 @@ import {
   Home,
   Tag,
   Popcorn,
-  Film,
   Phone,
   MapPin,
   ChevronDown,
@@ -202,7 +201,6 @@ function Navbar() {
         <div className="hidden md:flex items-center justify-between h-11 border-t border-gray-800/70">
           <div className="flex items-center gap-6 lg:gap-8">
             {rowLink("/", Home, t("Home", "ទំព័រដើម"))}
-            {rowLink("/movie", Film, t("Movies", "ភាពយន្ត"))}
             {rowLink("/snacks", Popcorn, t("Snacks", "អាហារសម្រន់"))}
             {rowLink("/offers", Tag, t("Offers", "ការផ្តល់ជូន"))}
             {rowLink("/locations", MapPin, t("Locations", "ទីតាំង"))}
@@ -242,9 +240,6 @@ function Navbar() {
         <div className="flex flex-col space-y-6 p-6 text-center overflow-y-auto max-h-[calc(100%-64px)]">
           <Link to="/" onClick={closeMenu} className={mobileLinkClasses}>
             {t("Home", "ទំព័រដើម")}
-          </Link>
-          <Link to="/Movie" onClick={closeMenu} className={mobileLinkClasses}>
-            {t("Movies", "ភាពយន្ត")}
           </Link>
           <Link to="/snacks" onClick={closeMenu} className={mobileLinkClasses}>
             {t("Snacks", "អាហារសម្រន់")}
