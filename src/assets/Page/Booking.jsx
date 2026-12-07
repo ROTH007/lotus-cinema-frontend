@@ -173,8 +173,11 @@ export default function Booking() {
   const [quote, setQuote] = useState(null); // server reply + { key, input }
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
+  // Bumped when the customer enters the payment step so the price (and any
+  // coupon that expired meanwhile) is re-checked even if nothing else changed.
+  const [requoteTick, setRequoteTick] = useState(0);
 
-  // Re-quote ~300 ms after seats, snacks or the applied code change.
+  // Re-quote ~300 ms after seats, snacks, the applied code or entering step 2 change.
   // Replies for an older input are dropped.
   useEffect(() => {
     if (!quoteInput) {
@@ -208,7 +211,7 @@ export default function Booking() {
     };
     // quoteKey captures every field of quoteInput
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteKey]);
+  }, [quoteKey, requoteTick]);
 
   if (error && !data)
     return <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 text-center">{error}</div>;
@@ -376,6 +379,7 @@ export default function Booking() {
       setError(t("Please select at least one seat.", "សូមជ្រើសរើសកៅអីយ៉ាងតិចមួយ។"));
       return;
     }
+    setRequoteTick((n) => n + 1);
     setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
