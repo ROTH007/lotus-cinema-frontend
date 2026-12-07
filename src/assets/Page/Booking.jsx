@@ -239,7 +239,10 @@ export default function Booking() {
   // The applied code stopped being valid (e.g. expired since it was checked):
   // the server won't take it, so the customer must remove it first.
   const couponRejected = !!q?.coupon && !q.coupon.valid;
-  const canPay = !busy && !!selected.length && quoteFresh && !quoteError && !couponRejected;
+  // Only customers can book. This just explains it and disables the buttons;
+  // the real rule is enforced by the server (POST /api/bookings -> 403).
+  const cannotBook = !!user && user.role !== "CUSTOMER";
+  const canPay = !busy && !cannotBook && !!selected.length && quoteFresh && !quoteError && !couponRejected;
 
   const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
@@ -419,6 +422,14 @@ export default function Booking() {
     <div className="min-h-screen bg-[#0D0D0D] text-white pb-28 lg:pb-16">
       <BookingHero title={movieTitle} banner={movie?.banner} poster={movie?.poster} cols={COLS} />
 
+      {cannotBook && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+          <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {t("Only customers can book tickets.", "មានតែអតិថិជនប៉ុណ្ណោះដែលអាចកក់សំបុត្របាន។")}
+          </p>
+        </div>
+      )}
+
       <div className={`max-w-6xl mx-auto px-4 sm:px-6 grid ${COLS} gap-6 lg:gap-10`}>
         {/* ---------- left: poster, picked seats, total, buttons ---------- */}
         <aside className="order-2 lg:order-none">
@@ -454,7 +465,7 @@ export default function Booking() {
                 <button
                   type="button"
                   onClick={goNext}
-                  disabled={!selected.length}
+                  disabled={!selected.length || cannotBook}
                   className="bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed py-2.5 rounded font-semibold text-sm uppercase tracking-wide transition"
                 >
                   {t("Next", "បន្ទាប់")}
@@ -779,7 +790,7 @@ export default function Booking() {
             <button
               type="button"
               onClick={goNext}
-              disabled={!selected.length}
+              disabled={!selected.length || cannotBook}
               className="bg-red-600 disabled:opacity-40 px-6 py-2.5 rounded font-semibold text-xs uppercase"
             >
               {t("Next", "បន្ទាប់")}
