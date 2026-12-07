@@ -93,6 +93,43 @@ export const BookingsAPI = {
 // on the server (10 per minute) -> error with status 429.
 export const CouponsAPI = {
   check: (code) => api(`/coupons/check`, { method: "POST", body: { code } }),
+  // manager: list() -> { today, coupons[] }; remove() answers 409 while a booking or offer uses it
+  list: () => api(`/coupons`),
+  create: (c) => api(`/coupons`, { method: "POST", body: c }),
+  update: (id, c) => api(`/coupons/${id}`, { method: "PUT", body: c }),
+  remove: (id) => api(`/coupons/${id}`, { method: "DELETE" }),
+};
+
+// Offers & Promotions. list() is public: { offers[] } to show right now.
+// all() and the writes are manager-only.
+export const OffersAPI = {
+  list: () => api(`/offers`),
+  all: () => api(`/offers/all`),
+  create: (o) => api(`/offers`, { method: "POST", body: o }),
+  update: (id, o) => api(`/offers/${id}`, { method: "PUT", body: o }),
+  remove: (id) => api(`/offers/${id}`, { method: "DELETE" }),
+};
+
+// Cinema branches (Locations). list() is public: { branches[] }, active only.
+export const BranchesAPI = {
+  list: () => api(`/branches`),
+  all: () => api(`/branches/all`),
+  create: (b) => api(`/branches`, { method: "POST", body: b }),
+  update: (id, b) => api(`/branches/${id}`, { method: "PUT", body: b }),
+  remove: (id) => api(`/branches/${id}`, { method: "DELETE" }),
+};
+
+// Shared image upload (manager). Sends the file's raw bytes; the server checks
+// the type from the bytes (JPG/PNG/WebP only) and the size (1 MB max).
+export const ImagesAPI = {
+  async upload(file) {
+    const headers = { "Content-Type": "application/octet-stream" };
+    if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
+    const res = await fetch(`${API_BASE}/api/images`, { method: "POST", headers, body: file });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Upload failed");
+    return data; // { id, imageUrl: "/api/images/12", mime, bytes }
+  },
 };
 
 export const FavoritesAPI = {

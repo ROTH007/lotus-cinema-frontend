@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, Star } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import CopyCodeButton from "./CopyCodeButton";
-import { OfferArt, SampleBadge, Terms, NOW_SHOWING_LINK } from "./OfferCard";
+import { OfferArt, Terms, NOW_SHOWING_LINK } from "./OfferCard";
 import { formatDate } from "./offerUtils";
 
 // One large card at the top: image on the left, text + code on the right
@@ -21,17 +21,18 @@ export default function FeaturedOffer({ offer }) {
             <Star className="w-3.5 h-3.5 fill-red-500" />
             {t("Featured offer", "ការផ្តល់ជូនពិសេស")}
           </span>
-          {offer.sample && <SampleBadge />}
         </div>
         <div>
-          {!offer.sample && <p className="text-4xl sm:text-5xl font-extrabold text-white mb-2">{offer.discount}</p>}
+          {offer.discount && <p className="text-4xl sm:text-5xl font-extrabold text-white mb-2">{offer.discount}</p>}
           <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">{t(offer.title, offer.titleKm)}</h2>
         </div>
         <p className="text-gray-400">{t(offer.description, offer.descriptionKm)}</p>
-        <p className="flex items-center gap-1.5 text-sm text-gray-500">
-          <CalendarDays className="w-4 h-4" />
-          {t("Valid until", "មានសុពលភាពរហូតដល់")} {formatDate(offer.end, isKhmer)}
-        </p>
+        {offer.end && (
+          <p className="flex items-center gap-1.5 text-sm text-gray-500">
+            <CalendarDays className="w-4 h-4" />
+            {t("Valid until", "មានសុពលភាពរហូតដល់")} {formatDate(offer.end, isKhmer)}
+          </p>
+        )}
         <div className="mt-auto space-y-4">
           {offer.code && (
             <div className="flex flex-wrap items-center gap-3">

@@ -1,23 +1,33 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BadgePercent, Copy, Armchair, CreditCard, Gift, Popcorn, ArrowRight, Tag } from "lucide-react";
+import { BadgePercent, Copy, Armchair, CreditCard, Gift, Popcorn, ArrowRight, Tag, Loader2 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-import { ConcessionsAPI } from "../../api/client";
-import { OFFERS } from "../data/offers";
-import { OFFER_TABS, activeOffers } from "../Offers/offerUtils";
+import { ConcessionsAPI, OffersAPI } from "../../api/client";
+import { OFFER_TABS } from "../Offers/offerUtils";
 import OfferCard, { NOW_SHOWING_LINK } from "../Offers/OfferCard";
 import FeaturedOffer from "../Offers/FeaturedOffer";
 import { isCombo, comboContents, money } from "../Snacks/snackConfig";
 
-// Offers & Promotions. Data: local file (data/offers.js). Only WELCOME10,
-// STUDENT20 and LOTUS15 are real codes; other offers are marked sample.
-// Expired offers (outside start..end) are hidden.
+// Offers & Promotions, managed in Manager → Offers. GET /api/offers returns only
+// the offers that are switched on and inside their dates (Cambodia days), and
+// includes a code only while the offer's coupon is valid.
 function OffersPage() {
   const { t, isKhmer } = useLanguage();
   const [tab, setTab] = useState("all");
   const [combos, setCombos] = useState([]);
+  const [offers, setOffers] = useState(null); // null while loading
+  const [failed, setFailed] = useState(false);
 
-  const active = useMemo(() => activeOffers(OFFERS), []);
+  useEffect(() => {
+    OffersAPI.list()
+      .then((r) => setOffers(r.offers || []))
+      .catch(() => {
+        setFailed(true);
+        setOffers([]);
+      });
+  }, []);
+
+  const active = offers || [];
   const featured = active.find((o) => o.featured) || null;
   const rest = active.filter((o) => o !== featured);
 
@@ -58,14 +68,22 @@ function OffersPage() {
         </div>
       </section>
 
-      {active.length === 0 ? (
+      {!offers ? (
+        <div className="flex justify-center py-24">
+          <Loader2 className="w-8 h-8 animate-spin text-red-500" />
+        </div>
+      ) : active.length === 0 ? (
         /* ---------------- Empty state ---------------- */
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <div className="bg-[#1A1A1A] border border-white/5 rounded-3xl px-6 py-14 text-center">
             <Tag className="w-10 h-10 text-red-500/60 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold mb-2">{t("No offers right now", "មិនមានការផ្តល់ជូនទេពេលនេះ")}</h2>
+            <h2 className="text-2xl font-bold mb-2">
+              {failed ? t("We couldn't load the offers", "យើងមិនអាចផ្ទុកការផ្តល់ជូនបានទេ") : t("No offers right now", "មិនមានការផ្តល់ជូនទេពេលនេះ")}
+            </h2>
             <p className="text-gray-400 mb-6">
-              {t("Check back soon. You can still book your seats today.", "សូមត្រឡប់មកវិញឆាប់ៗ។ អ្នកនៅតែអាចកក់កៅអីថ្ងៃនេះបាន។")}
+              {failed
+                ? t("Please try again later. You can still book your seats today.", "សូមព្យាយាមម្តងទៀតពេលក្រោយ។ អ្នកនៅតែអាចកក់កៅអីថ្ងៃនេះបាន។")
+                : t("Check back soon. You can still book your seats today.", "សូមត្រឡប់មកវិញឆាប់ៗ។ អ្នកនៅតែអាចកក់កៅអីថ្ងៃនេះបាន។")}
             </p>
             <Link
               to={NOW_SHOWING_LINK}
@@ -214,8 +232,8 @@ function OffersPage() {
         <p className="flex gap-2 text-xs text-gray-500 leading-relaxed border-t border-white/5 pt-6">
           <Gift className="w-4 h-4 flex-none text-gray-600" />
           {t(
-            "One promo code per booking. Codes take a percentage off seats and snacks in that booking and are checked at payment. Offers marked Sample are examples only and cannot be used. Offers and dates may change.",
-            "កូដប្រូម៉ូសិនមួយសម្រាប់ការកក់មួយ។ កូដបញ្ចុះតម្លៃជាភាគរយលើកៅអី និងអាហារសម្រន់ក្នុងការកក់នោះ ហើយត្រូវបានពិនិត្យនៅពេលទូទាត់។ ការផ្តល់ជូនដែលសម្គាល់ថា គំរូ គឺជាឧទាហរណ៍តែប៉ុណ្ណោះ និងមិនអាចប្រើបានទេ។ ការផ្តល់ជូន និងកាលបរិច្ឆេទអាចផ្លាស់ប្តូរ។"
+            "One promo code per booking. Codes take a percentage off seats and snacks in that booking and are checked at payment. Offers and dates may change.",
+            "កូដប្រូម៉ូសិនមួយសម្រាប់ការកក់មួយ។ កូដបញ្ចុះតម្លៃជាភាគរយលើកៅអី និងអាហារសម្រន់ក្នុងការកក់នោះ ហើយត្រូវបានពិនិត្យនៅពេលទូទាត់។ ការផ្តល់ជូន និងកាលបរិច្ឆេទអាចផ្លាស់ប្តូរ។"
           )}
         </p>
       </section>

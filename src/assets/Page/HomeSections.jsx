@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { MoviesAPI } from "../../api/client";
-import { BRANCHES, mapsUrl } from "../data/branches";
+import { useBranches, mapsUrl } from "../Locations/useBranches";
 
 // Same centered container as the banner and NowShowing, so everything lines up.
 const CONTAINER = "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8";
@@ -103,6 +103,9 @@ export function ComingSoonSection() {
 /* ---------------- Our Cinema Locations ---------------- */
 export function LocationsSection() {
   const { t } = useLanguage();
+  const { branches } = useBranches();
+  // nothing to show (none switched on, or still loading): leave the section out
+  if (!branches || branches.length === 0) return null;
   return (
     <section className="py-12 pb-16">
       <div className={CONTAINER}>
@@ -113,7 +116,7 @@ export function LocationsSection() {
           linkLabel={t("All locations", "សាខាទាំងអស់")}
         />
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {BRANCHES.map((b) => (
+          {branches.map((b) => (
             <div
               key={b.id}
               className="bg-[#1A1A1A] rounded-2xl border border-red-600/20 p-5 flex flex-col gap-3"
@@ -128,10 +131,12 @@ export function LocationsSection() {
                 <MapPin className="w-4 h-4 mt-0.5 flex-none text-red-500" />
                 {t(b.address, b.addressKm)}
               </p>
-              <p className="text-sm text-gray-400 flex gap-2">
-                <Clock className="w-4 h-4 mt-0.5 flex-none text-red-500" />
-                {t(b.hours, b.hoursKm)}
-              </p>
+              {b.hours && (
+                <p className="text-sm text-gray-400 flex gap-2">
+                  <Clock className="w-4 h-4 mt-0.5 flex-none text-red-500" />
+                  {t(b.hours, b.hoursKm)}
+                </p>
+              )}
               <a
                 href={mapsUrl(b)}
                 target="_blank"

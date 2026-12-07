@@ -19,9 +19,13 @@ import {
   Check,
   GalleryHorizontal,
   Megaphone,
+  BadgePercent,
+  MapPin,
 } from "lucide-react";
 import ManagerBanners from "./ManagerBanners";
 import ManagerPopups from "./ManagerPopups";
+import ManagerOffers from "./ManagerOffers";
+import ManagerLocations from "./ManagerLocations";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI } from "../../api/client";
@@ -31,6 +35,8 @@ const TABS = [
   { key: "movies", icon: Clapperboard, en: "Movies", km: "ភាពយន្ត" },
   { key: "banner", icon: GalleryHorizontal, en: "Banner", km: "បដា" },
   { key: "popup", icon: Megaphone, en: "Popup", km: "ផុបអាប់" },
+  { key: "offers", icon: BadgePercent, en: "Offers", km: "ការផ្តល់ជូន" },
+  { key: "locations", icon: MapPin, en: "Locations", km: "សាខា" },
   { key: "showtimes", icon: CalendarClock, en: "Showtimes", km: "ម៉ោងបញ្ចាំង" },
   { key: "food", icon: Popcorn, en: "Food", km: "អាហារ" },
   { key: "bookings", icon: Receipt, en: "Bookings", km: "ការកក់" },
@@ -102,6 +108,8 @@ export default function Manager() {
           {tab === "movies" && <Movies t={t} />}
           {tab === "banner" && <ManagerBanners t={t} />}
           {tab === "popup" && <ManagerPopups t={t} />}
+          {tab === "offers" && <ManagerOffers t={t} />}
+          {tab === "locations" && <ManagerLocations t={t} />}
           {tab === "showtimes" && <Showtimes t={t} />}
           {tab === "food" && <Food t={t} />}
           {tab === "bookings" && <Bookings t={t} />}
