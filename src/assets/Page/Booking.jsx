@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   CreditCard,
@@ -38,6 +38,8 @@ const PAYMENTS = [
   { key: "ABA", label: "ABA Pay", icon: Wallet },
   { key: "PAYPAL", label: "PayPal", icon: Wallet },
 ];
+
+const SEAT_POLL_MS = 4000; // how often the seat map is refreshed while the seat step is open
 
 export default function Booking() {
   const { showtimeId } = useParams();
@@ -101,6 +103,46 @@ export default function Booking() {
       .then((s) => setAcledaLive(!!s.enabled))
       .catch(() => setAcledaLive(false));
   }, [showtimeId]);
+
+  // Live seat map: re-fetch every 4 s while the seat step is open. Not while a booking is being
+  // submitted (busy) or paid (pay). One request at a time; a late reply after the step ended is dropped.
+  const seatsLoaded = !!data;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  useEffect(() => {
+    if (step !== 0 || busy || pay || !seatsLoaded) return undefined;
+    let cancelled = false;
+    let inFlight = false;
+    const tick = async () => {
+      if (inFlight || document.hidden) return;
+      inFlight = true;
+      try {
+        const fresh = await ShowtimesAPI.seats(showtimeId);
+        if (cancelled) return;
+        setData(fresh);
+        const open = new Set(fresh.seats.filter((s) => s.status === "AVAILABLE").map((s) => s.show_seat_id));
+        if (selectedRef.current.some((id) => !open.has(id))) {
+          // someone else took a seat the customer had picked: drop it and say so
+          setSelected((cur) => cur.filter((id) => open.has(id)));
+          setError(
+            t(
+              "A seat you picked was just taken and was removed from your selection.",
+              "កៅអីដែលអ្នកបានជ្រើសរើសទើបតែត្រូវបានគេយកទៅ ហើយត្រូវបានដកចេញពីការជ្រើសរើសរបស់អ្នក។"
+            )
+          );
+        }
+      } catch {
+        /* keep the current map; the next tick tries again */
+      } finally {
+        inFlight = false;
+      }
+    };
+    const id = setInterval(tick, SEAT_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [showtimeId, step, busy, pay, seatsLoaded, t]);
 
   // 5-minute countdown while the KHQR is on screen
   useEffect(() => {
