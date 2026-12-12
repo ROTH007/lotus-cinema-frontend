@@ -3,15 +3,16 @@
 // against this list (see verifyBooking.js).
 //
 // DEVELOPMENT ONLY: the records, tokens and the QR prefix exist only when
-// import.meta.env.DEV is true. In a production build they are removed from the
-// bundle, the list is empty, and no QR code or reference can ever be accepted.
+// KIOSK_MOCK_ENABLED is true (dev server, or a build made with VITE_KIOSK_ENABLED="true",
+// e.g. a Vercel Preview). In any other build they are removed from the bundle, the list is empty, and no QR code or reference can ever be accepted.
 //
 //   paymentStatus: "PAID" | "UNPAID"
 //   ticketStatus:  "READY" | "PRINTED" | "EXPIRED"
 
 // A QR code is only accepted if it starts with this prefix AND the whole text
 // matches the `token` of one of the bookings below.
-export const QR_PREFIX = import.meta.env.DEV ? "LOTUS-KIOSK:" : "";
+export const KIOSK_MOCK_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
+export const QR_PREFIX = KIOSK_MOCK_ENABLED ? "LOTUS-KIOSK:" : "";
 
 // Show times are relative to "now" so every test case stays valid whenever the page is opened.
 // Phnom Penh is a fixed UTC+7 (no daylight saving), so shifting by 7 h gives its wall clock.
@@ -19,7 +20,7 @@ export const QR_PREFIX = import.meta.env.DEV ? "LOTUS-KIOSK:" : "";
 const at = (minutesFromNow) => new Date(Date.now() + minutesFromNow * 60_000 + 7 * 3_600_000).toISOString().slice(0, 19) + "+07:00";
 const show = (startsAt) => ({ startsAt, date: startsAt.slice(0, 10), showtime: startsAt.slice(11, 16) });
 
-export const MOCK_BOOKINGS = import.meta.env.DEV
+export const MOCK_BOOKINGS = KIOSK_MOCK_ENABLED
   ? [
   {
     scenario: { en: "Valid booking", km: "ការកក់ត្រឹមត្រូវ" },

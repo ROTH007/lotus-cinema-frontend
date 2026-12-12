@@ -2,7 +2,7 @@
 // Rule: arbitrary QR text is NEVER valid. Only text that matches the token of
 // a booking in mockBookings.js can pass, and even then payment and ticket
 // status are checked.
-import { MOCK_BOOKINGS, QR_PREFIX } from "./mockBookings";
+import { KIOSK_MOCK_ENABLED, MOCK_BOOKINGS, QR_PREFIX } from "./mockBookings";
 
 export const RESULT = {
   VALID: "VALID",
@@ -72,8 +72,8 @@ export function judge(booking, now) {
 
 export function verifyQrText(text, now = new Date()) {
   const value = typeof text === "string" ? text.trim() : "";
-  // Phase 2 token shape (43-char base64url), or the prototype prefix in DEV only.
-  const shapeOk = TOKEN_SHAPE.test(value) || (import.meta.env.DEV && QR_PREFIX !== "" && value.startsWith(QR_PREFIX));
+  // Phase 2 token shape (43-char base64url), or the prototype prefix when mock data is enabled.
+  const shapeOk = TOKEN_SHAPE.test(value) || (KIOSK_MOCK_ENABLED && QR_PREFIX !== "" && value.startsWith(QR_PREFIX));
   if (!shapeOk) return { code: RESULT.INVALID_QR, booking: null };
   const booking = MOCK_BOOKINGS.find((b) => b.token === value);
   return booking ? judge(booking, now) : { code: RESULT.NOT_FOUND, booking: null };
