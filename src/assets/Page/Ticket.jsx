@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
 import { Loader2, Printer, Star } from "lucide-react";
@@ -29,7 +29,7 @@ export default function Ticket() {
     );
 
   const seatList = b.seats.map((s) => `${s.seat_row}${s.seat_col}`).join(", ");
-  const primaryQR = b.seats[0]?.qr_code || b.booking_ref;
+  const ticketCode = b.seats[0]?.qr_code;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white pt-24 md:pt-36 pb-16 px-4 print:bg-white print:text-black">
@@ -85,20 +85,22 @@ export default function Ticket() {
           </div>
 
           {/* Bottom */}
-          <div className="p-6 flex items-center justify-between">
-            <div className="text-sm">
+          <div className="p-6 flex items-center justify-between gap-4">
+            <div className="text-sm min-w-0">
               <p className="text-gray-400 text-xs">{t("Booking Ref", "លេខកក់")}</p>
               <p className="font-mono font-bold mb-2">{b.booking_ref}</p>
+              {ticketCode && (
+                <>
+                  <p className="text-gray-400 text-xs">{t("Ticket code", "កូដសំបុត្រ")}</p>
+                  <p className="font-mono font-bold mb-2 break-all">{ticketCode}</p>
+                </>
+              )}
               <p className="text-gray-400 text-xs">{t("Paid", "បានទូទាត់")} ({b.method})</p>
               <p className="text-green-400 font-bold text-lg">${b.total_price.toFixed(2)}</p>
             </div>
-            <div className="bg-white p-2 rounded-lg">
-              <QRCodeCanvas value={primaryQR} size={96} />
-            </div>
+            {b.status === "CONFIRMED" && b.payment_status === "PAID" && <KioskQr key={bookingId} bookingId={bookingId} />}
           </div>
         </div>
-
-        {KIOSK_QR_ENABLED && b.status === "CONFIRMED" && b.payment_status === "PAID" && <KioskQr key={bookingId} bookingId={bookingId} />}
 
         {/* Per-seat tickets */}
         <div className="mt-6 space-y-2">
@@ -151,46 +153,31 @@ const Info = ({ label, val }) => (
   </div>
 );
 
+// The one QR on the ticket: a kiosk code, asked for on page load and held in memory only.
 function KioskQr({ bookingId }) {
   const { t } = useLanguage();
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const asked = useRef(false); // each request replaces the last code, and StrictMode runs effects twice
 
-  const show = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      setToken((await BookingsAPI.issueKioskQr(bookingId)).token);
-    } catch (e) {
-      setToken(""); // never leave a QR on screen that may no longer work
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => {
+    if (!KIOSK_QR_ENABLED || asked.current) return;
+    asked.current = true;
+    BookingsAPI.issueKioskQr(bookingId).then((r) => setToken(r.token), (e) => setError(e.message));
+  }, [bookingId]);
+
+  const message = KIOSK_QR_ENABLED ? error : t("Kiosk QR is not available.", "មិនមានកូដ QR សម្រាប់ម៉ាស៊ីនទេ។");
 
   return (
-    <div className="mt-6 text-center print:hidden">
-      <button
-        type="button"
-        onClick={show}
-        disabled={busy}
-        className="bg-gray-800 hover:bg-gray-700 disabled:opacity-50 px-4 py-2 rounded-lg text-sm font-semibold"
-      >
-        {t("Show kiosk QR", "បង្ហាញកូដ QR សម្រាប់ម៉ាស៊ីន")}
-      </button>
-      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
-      {token && (
-        <div className="mt-4 rounded-2xl border border-gray-700 bg-gray-900 p-5">
-          <h2 className="font-bold">{t("Kiosk token", "កូដម៉ាស៊ីនសំបុត្រ")}</h2>
-          <p className="mb-3 text-xs text-gray-400">
-            {t("For test only. Pressing the button again replaces this code.", "សម្រាប់សាកល្បងប៉ុណ្ណោះ។ ចុចម្តងទៀត នឹងជំនួសកូដនេះ។")}
-          </p>
-          <div className="inline-block rounded-lg bg-white p-4">
-            <QRCodeCanvas value={token} size={240} aria-label="Kiosk QR" />
-          </div>
+    <div className="shrink-0 text-center print:hidden">
+      {message ? (
+        <p role="alert" className="w-44 text-sm text-red-400">{message}</p>
+      ) : token ? (
+        <div className="rounded-lg bg-white p-2">
+          <QRCodeCanvas value={token} size={160} aria-label="Kiosk QR" />
         </div>
+      ) : (
+        <Loader2 className="mx-auto animate-spin" aria-label="Loading" />
       )}
     </div>
   );
