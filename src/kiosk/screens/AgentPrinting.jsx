@@ -4,12 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useScreenFocus } from "../useScreenFocus";
 import TicketPreview from "../TicketPreview";
+import Printing from "./Printing";
 import { agentPrint, agentPrintResult } from "../agentClient";
 
 export default function AgentPrinting({ verifyId, booking, onDone, onFail }) {
   const { t } = useLanguage();
   const headingRef = useScreenFocus();
   const [job, setJob] = useState(null);
+  const [confirmed, setConfirmed] = useState(false); // agent reported PRINTED
   const started = useRef(false); // one job per screen, also under StrictMode
   const printed = useRef(false);
 
@@ -32,13 +34,15 @@ export default function AgentPrinting({ verifyId, booking, onDone, onFail }) {
       }
       try {
         const { printStatus } = await agentPrintResult(job.printId, completed);
-        if (printStatus === "PRINTED") onDone();
+        if (printStatus === "PRINTED") setConfirmed(true);
         else onFail("UNCERTAIN");
       } catch {
         onFail("UNCERTAIN"); // the outcome is unknown: staff must check, never print again
       }
     }, 800);
-  }, [job, onDone, onFail]);
+  }, [job, onFail]);
+
+  if (confirmed) return <Printing real booking={job.ticket || booking} onDone={onDone} />;
 
   return (
     <section className="flex flex-1 flex-col items-center justify-center px-4 sm:px-8 py-8 text-center">

@@ -1,5 +1,5 @@
-// Simulated printing only: a CSS printer, a ticket sliding out, a progress bar.
-// Nothing here talks to a real printer (no window.print, no printer API).
+// Print animation only: a CSS printer, a ticket sliding out, a progress bar.
+// `real` marks a ticket the agent already printed. Nothing here talks to a real printer (no window.print, no printer API).
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useScreenFocus } from "../useScreenFocus";
@@ -8,7 +8,7 @@ import TicketPreview from "../TicketPreview";
 const TOTAL_MS = 4600;
 const TICK_MS = 100;
 
-export default function Printing({ booking, onDone }) {
+export default function Printing({ booking, onDone, real }) {
   const { t } = useLanguage();
   const headingRef = useScreenFocus();
   const [progress, setProgress] = useState(0);
@@ -41,7 +41,7 @@ export default function Printing({ booking, onDone }) {
       <h1 ref={headingRef} tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold outline-none">
         {t("Printing your tickets", "កំពុងបោះពុម្ពសំបុត្ររបស់អ្នក")}
       </h1>
-      <p className="mt-2 text-gray-400">{t("Prototype: nothing is really printed.", "គំរូ៖ មិនមានការបោះពុម្ពពិតប្រាកដទេ។")}</p>
+      {!real && <p className="mt-2 text-gray-400">{t("Prototype: nothing is really printed.", "គំរូ៖ មិនមានការបោះពុម្ពពិតប្រាកដទេ។")}</p>}
 
       {/* CSS printer */}
       <div className="relative mt-8 w-full max-w-[380px]" aria-hidden="true">
