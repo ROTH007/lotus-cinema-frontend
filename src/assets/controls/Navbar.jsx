@@ -13,7 +13,7 @@ import {
   User,
   Home,
   Tag,
-  Popcorn,
+  Film,
   Phone,
   MapPin,
   ChevronDown,
@@ -201,9 +201,9 @@ function Navbar() {
         <div className="hidden md:flex items-center justify-between h-11 border-t border-gray-800/70">
           <div className="flex items-center gap-6 lg:gap-8">
             {rowLink("/", Home, t("Home", "ទំព័រដើម"))}
-            {rowLink("/snacks", Popcorn, t("Snacks", "អាហារសម្រន់"))}
-            {rowLink("/offers", Tag, t("Offers", "ការផ្តល់ជូន"))}
+            {rowLink("/Movie", Film, t("Movies", "ភាពយន្ត"))}
             {rowLink("/locations", MapPin, t("Locations", "ទីតាំង"))}
+            {rowLink("/offers", Tag, t("Offers", "ការផ្តល់ជូន"))}
             {rowLink("/contact", Phone, t("Contact", "ទាក់ទង"))}
           </div>
 
@@ -241,14 +241,14 @@ function Navbar() {
           <Link to="/" onClick={closeMenu} className={mobileLinkClasses}>
             {t("Home", "ទំព័រដើម")}
           </Link>
-          <Link to="/snacks" onClick={closeMenu} className={mobileLinkClasses}>
-            {t("Snacks", "អាហារសម្រន់")}
-          </Link>
-          <Link to="/offers" onClick={closeMenu} className={mobileLinkClasses}>
-            {t("Offers", "ការផ្តល់ជូន")}
+          <Link to="/Movie" onClick={closeMenu} className={mobileLinkClasses}>
+            {t("Movies", "ភាពយន្ត")}
           </Link>
           <Link to="/locations" onClick={closeMenu} className={mobileLinkClasses}>
             {t("Locations", "ទីតាំង")}
+          </Link>
+          <Link to="/offers" onClick={closeMenu} className={mobileLinkClasses}>
+            {t("Offers", "ការផ្តល់ជូន")}
           </Link>
           <Link to="/contact" onClick={closeMenu} className={mobileLinkClasses}>
             {t("Contact", "ទាក់ទង")}

@@ -154,8 +154,8 @@ function OffersPage() {
           <SectionTitle
             title={t("Snack combos", "ឈុតអាហារសម្រន់")}
             subtitle={t(
-              "Combos from our snack menu. Add them on the Snacks page or during booking.",
-              "ឈុតពីម៉ឺនុយអាហារសម្រន់របស់យើង។ បន្ថែមវានៅទំព័រអាហារសម្រន់ ឬពេលកក់។"
+              "Combos from our snack menu. Add them during booking.",
+              "ឈុតពីម៉ឺនុយអាហាររបស់យើង។ អាចបន្ថែមបាននៅពេលកក់។"
             )}
           />
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -177,13 +177,6 @@ function OffersPage() {
                   </ul>
                   <div className="mt-auto pt-2 flex items-center justify-between gap-2">
                     <span className="text-lg font-bold text-red-500">{money(c.price)}</span>
-                    <Link
-                      to="/snacks"
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-gray-300 hover:text-white transition"
-                    >
-                      {t("Add on Snacks page", "បន្ថែមនៅទំព័រអាហារ")}
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
                   </div>
                 </div>
               </article>

@@ -15,7 +15,7 @@ import Booking from "../Page/Booking";
 import Ticket from "../Page/Ticket";
 import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
-import SnackPage from "../Page/SnackPage";
+import Movie from "../Page/Movie";
 import OffersPage from "../Page/OffersPage";
 import LocationPage from "../Page/LocationPage";
 import KioskApp from "../../kiosk/KioskApp";
@@ -37,7 +37,7 @@ function Body() {
 
           <Routes>
             <Route path="/" element={<Homes />} />
-            <Route path="/snacks" element={<SnackPage />} />
+            <Route path="/snacks" element={<Navigate to="/" replace />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/locations" element={<LocationPage />} />
             <Route path="/kiosk" element={KIOSK_ENABLED ? <KioskApp /> : <Navigate to="/" replace />} />
@@ -60,7 +60,7 @@ function Body() {
             <Route path="/manager" element={<Manager />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
-            <Route path="/Movie" element={<Navigate to="/" replace />} />
+            <Route path="/Movie" element={<Movie />} />
             <Route path="/products" element={<Navigate to="/" replace />} />
           </Routes>
 

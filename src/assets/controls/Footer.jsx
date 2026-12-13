@@ -52,8 +52,8 @@ function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/snacks" className="hover:text-blue-400">
-                {t("Snacks", "អាហារសម្រន់")}
+              <Link to="/Movie" className="hover:text-blue-400">
+                {t("Movies", "ភាពយន្ត")}
               </Link>
             </li>
             <li>
