@@ -1,0 +1,28 @@
+/* Smart Ticket Kiosk prototype: printer + ticket animation. Red / black / white / gray only. */
+
+@keyframes kiosk-ticket-out {
+  0% { transform: translateY(-96%); }
+  100% { transform: translateY(0); }
+}
+@keyframes kiosk-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes kiosk-scan-line {
+  0% { top: 8%; }
+  100% { top: 92%; }
+}
+@keyframes kiosk-pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.kiosk-ticket-out { animation: kiosk-ticket-out 4.2s cubic-bezier(0.3, 0.7, 0.3, 1) forwards; }
+.kiosk-led { animation: kiosk-led 0.9s ease-in-out infinite; }
+.kiosk-scan-line { animation: kiosk-scan-line 2.2s ease-in-out infinite alternate; }
+.kiosk-pulse-ring { animation: kiosk-pulse-ring 1.6s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-ticket-out { animation: none; transform: translateY(0); }
+  .kiosk-led, .kiosk-scan-line, .kiosk-pulse-ring { animation: none; }
+}

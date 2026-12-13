@@ -1,0 +1,109 @@
+// Smart Ticket Kiosk — Phase 1 UI prototype (route: /kiosk).
+// Welcome -> Scanner -> Verifying -> Booking details -> Printing -> Success,
+// with an Error screen for every failure. Data is mock (mockBookings.js) and
+// printing is simulated: no API call, no database, no real printer.
+import React, { useCallback, useEffect, useState } from "react";
+import "./kiosk.css";
+import KioskShell from "./KioskShell";
+import Welcome from "./screens/Welcome";
+import Scanner from "./screens/Scanner";
+import Verifying from "./screens/Verifying";
+import BookingDetails from "./screens/BookingDetails";
+import Printing from "./screens/Printing";
+import Success from "./screens/Success";
+import ErrorScreen from "./screens/ErrorScreen";
+import { verifyQrText, RESULT } from "./verifyBooking";
+import { useLanguage } from "../context/LanguageContext";
+
+const VERIFY_DELAY_MS = 1400;
+const IDLE_MS = 75_000; // no tap or key press for this long -> back to the welcome screen
+const IDLE_EVENTS = ["pointerdown", "touchstart", "keydown"];
+const IDLE_SCREENS = ["details", "error", "success"]; // the screens that wait for a customer tap
+const STEP_OF = { welcome: 0, scanner: 1, verifying: 2, details: 2, error: 2, printing: 3, success: 3 };
+
+const INITIAL = { screen: "welcome", scanOptions: {}, input: null, result: null, errorCode: null, errorBooking: null, idleNotice: false };
+
+export default function KioskApp() {
+  const { t } = useLanguage();
+  const [state, setState] = useState(INITIAL);
+  const [session, setSession] = useState(0); // bumping it remounts every screen = clean state
+  const go = (patch) => setState((s) => ({ ...s, ...patch }));
+
+  const reset = useCallback(() => {
+    setState(INITIAL);
+    setSession((n) => n + 1);
+  }, []);
+
+  // Idle timer: any tap, key press or screen change re-arms it. Armed only on IDLE_SCREENS, so it
+  // never runs on the scanner (the scan has its own timeout in useCameraScanner), while verifying,
+  // or while printing (a print must never be cut off). Leaving an armed screen clears it.
+  useEffect(() => {
+    if (!IDLE_SCREENS.includes(state.screen)) return undefined;
+    let timer;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setState({ ...INITIAL, idleNotice: true });
+        setSession((n) => n + 1);
+      }, IDLE_MS);
+    };
+    arm();
+    IDLE_EVENTS.forEach((e) => window.addEventListener(e, arm, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      IDLE_EVENTS.forEach((e) => window.removeEventListener(e, arm));
+    };
+  }, [state.screen]);
+
+  const openScanner = (scanOptions = {}) => go({ screen: "scanner", scanOptions, input: null, result: null, errorCode: null, errorBooking: null });
+  const startVerify = (qrText) => go({ screen: "verifying", input: qrText });
+  const showError = (code, booking = null) => go({ screen: "error", errorCode: code, errorBooking: booking });
+
+  // Verifying: a short, fake wait, then the (mock) check.
+  useEffect(() => {
+    if (state.screen !== "verifying") return undefined;
+    const timer = setTimeout(() => {
+      const result = verifyQrText(state.input);
+      if (result.code === RESULT.VALID) go({ screen: "details", result });
+      else go({ screen: "error", errorCode: result.code, errorBooking: result.booking });
+    }, VERIFY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [state.screen, state.input]);
+
+  const onErrorAction = (id) => {
+    if (id === "scan") openScanner();
+    else if (id === "camera") openScanner({ autoStartCamera: true });
+    else reset();
+  };
+
+  const printAllowed = state.result?.code === RESULT.VALID; // never print anything else
+  const { screen } = state;
+
+  return (
+    <KioskShell step={STEP_OF[screen]} showStartOver={screen !== "welcome" && screen !== "printing"} onStartOver={reset}>
+      <div key={`${session}-${screen}`} className="flex flex-1 flex-col">
+        {screen === "welcome" && state.idleNotice && (
+          <p role="status" className="px-4 pt-6 text-center text-xl font-semibold text-gray-300">
+            {t("Welcome back", "សូមស្វាគមន៍ម្ដងទៀត")}
+          </p>
+        )}
+        {screen === "welcome" && <Welcome onScan={() => openScanner()} />}
+        {screen === "scanner" && (
+          <Scanner
+            autoStartCamera={!!state.scanOptions.autoStartCamera}
+            onQr={startVerify}
+            onCameraError={(code) => showError(code)}
+            onBack={reset}
+          />
+        )}
+        {screen === "verifying" && <Verifying />}
+        {screen === "details" && state.result && (
+          <BookingDetails result={state.result} onPrint={() => printAllowed && go({ screen: "printing" })} onCancel={reset} />
+        )}
+        {screen === "printing" && printAllowed && <Printing booking={state.result.booking} onDone={() => go({ screen: "success" })} />}
+        {screen === "success" && printAllowed && <Success booking={state.result.booking} onDone={reset} />}
+        {screen === "error" && <ErrorScreen code={state.errorCode} booking={state.errorBooking} onAction={onErrorAction} />}
+      </div>
+    </KioskShell>
+  );
+}

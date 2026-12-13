@@ -18,6 +18,12 @@ import Manager from "../Page/Manager";
 import SnackPage from "../Page/SnackPage";
 import OffersPage from "../Page/OffersPage";
 import LocationPage from "../Page/LocationPage";
+import KioskApp from "../../kiosk/KioskApp";
+import HideOnKiosk from "../../kiosk/HideOnKiosk";
+
+// The kiosk (Phase 1) is visible only in local development, or when the owner sets VITE_KIOSK_ENABLED=true at build time.
+const KIOSK_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
+const KioskChrome = KIOSK_ENABLED ? HideOnKiosk : React.Fragment; // Navbar/Footer are hidden on /kiosk only when it is enabled
 
 function Body() {
   return (
@@ -25,13 +31,16 @@ function Body() {
       <AuthProvider>
         <LanguageProvider>
         <BrowserRouter>
-          <Navbar />
+          <KioskChrome>
+            <Navbar />
+          </KioskChrome>
 
           <Routes>
             <Route path="/" element={<Homes />} />
             <Route path="/snacks" element={<SnackPage />} />
             <Route path="/offers" element={<OffersPage />} />
             <Route path="/locations" element={<LocationPage />} />
+            <Route path="/kiosk" element={KIOSK_ENABLED ? <KioskApp /> : <Navigate to="/" replace />} />
             <Route path="/Login" element={<Login />} />
             <Route path="/contact" element={<Contact />} />
 
@@ -55,7 +64,9 @@ function Body() {
             <Route path="/products" element={<Navigate to="/" replace />} />
           </Routes>
 
-          <Footer />
+          <KioskChrome>
+            <Footer />
+          </KioskChrome>
         </BrowserRouter>
         </LanguageProvider>
       </AuthProvider>
