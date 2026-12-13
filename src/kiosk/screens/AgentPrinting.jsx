@@ -1,11 +1,14 @@
 // Real flow: the agent opens a print job, the browser prints the ticket (window.print),
 // then the result is reported back.
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useScreenFocus } from "../useScreenFocus";
 import TicketPreview from "../TicketPreview";
 import Printing from "./Printing";
 import { agentPrint, agentPrintResult } from "../agentClient";
+
+// Loaded only when needed (three.js is large). If it cannot load, the 2D animation plays.
+const Kiosk3D = lazy(() => import("./Kiosk3D").catch(() => ({ default: (props) => <Printing real {...props} /> })));
 
 export default function AgentPrinting({ verifyId, booking, onDone, onFail }) {
   const { t } = useLanguage();
@@ -42,7 +45,12 @@ export default function AgentPrinting({ verifyId, booking, onDone, onFail }) {
     }, 800);
   }, [job, onFail]);
 
-  if (confirmed) return <Printing real booking={job.ticket || booking} onDone={onDone} />;
+  if (confirmed)
+    return (
+      <Suspense fallback={null}>
+        <Kiosk3D booking={job.ticket || booking} onDone={onDone} />
+      </Suspense>
+    );
 
   return (
     <section className="flex flex-1 flex-col items-center justify-center px-4 sm:px-8 py-8 text-center">
