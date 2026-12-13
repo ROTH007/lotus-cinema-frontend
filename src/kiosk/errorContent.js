@@ -29,6 +29,21 @@ export const ERROR_CONTENT = {
     actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
   },
   UNCERTAIN: SEE_STAFF_PRINT,
+  CANCELLED: {
+    title: ["This booking was cancelled", "ការកក់នេះត្រូវបានលុបចោល"],
+    message: ["Tickets cannot be printed for this booking. Please see our staff.", "មិនអាចបោះពុម្ពសំបុត្រសម្រាប់ការកក់នេះបានទេ។ សូមទាក់ទងបុគ្គលិក។"],
+    actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
+  },
+  BUSY: {
+    title: ["This ticket is already printing", "សំបុត្រនេះកំពុងបោះពុម្ព"],
+    message: ["Please wait a moment or see our staff.", "សូមរង់ចាំបន្តិច ឬទាក់ទងបុគ្គលិក។"],
+    actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
+  },
+  TOKEN_ROTATED: {
+    title: ["This QR code was replaced", "កូដ QR នេះត្រូវបានជំនួស"],
+    message: ["Please scan the newest QR code from your booking.", "សូមស្កេនកូដ QR ថ្មីបំផុតពីការកក់របស់អ្នក។"],
+    actions: [{ id: "scan", primary: true, label: ["Scan again", "ស្កេនម្តងទៀត"] }],
+  },
   FAILED_NEEDS_STAFF: SEE_STAFF_PRINT,
   [SCAN_TIMEOUT]: {
     title: ["Scan timed out", "អស់ពេលស្កេន"],

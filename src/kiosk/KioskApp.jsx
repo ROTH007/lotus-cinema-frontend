@@ -1,7 +1,7 @@
 // Smart Ticket Kiosk — Phase 1 UI prototype (route: /kiosk).
 // Welcome -> Scanner -> Verifying -> Booking details -> Printing -> Success,
-// with an Error screen for every failure. Data is mock (mockBookings.js) and
-// printing is simulated: no API call, no database, no real printer.
+// with an Error screen for every failure. With the local kiosk agent (agentClient.js)
+// verify and print are real; without it, mock data (DEV / kiosk builds) is used.
 import React, { useCallback, useEffect, useState } from "react";
 import "./kiosk.css";
 import KioskShell from "./KioskShell";
@@ -12,6 +12,9 @@ import BookingDetails from "./screens/BookingDetails";
 import Printing from "./screens/Printing";
 import Success from "./screens/Success";
 import ErrorScreen from "./screens/ErrorScreen";
+import AgentPrinting from "./screens/AgentPrinting";
+import { agentPresent, agentScan } from "./agentClient";
+import { KIOSK_MOCK_ENABLED } from "./mockBookings";
 import { verifyQrText, RESULT } from "./verifyBooking";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -59,16 +62,36 @@ export default function KioskApp() {
   const startVerify = (qrText) => go({ screen: "verifying", input: qrText });
   const showError = (code, booking = null) => go({ screen: "error", errorCode: code, errorBooking: booking });
 
-  // Verifying: a short, fake wait, then the (mock) check.
+  // Verifying: ask the local agent. Mock data is used only when there is no agent.
   useEffect(() => {
     if (state.screen !== "verifying") return undefined;
-    const timer = setTimeout(() => {
-      const result = verifyQrText(state.input);
+    let cancelled = false;
+    let timer;
+    const show = (result) => {
+      if (cancelled) return;
       if (result.code === RESULT.VALID) go({ screen: "details", result });
       else go({ screen: "error", errorCode: result.code, errorBooking: result.booking });
-    }, VERIFY_DELAY_MS);
-    return () => clearTimeout(timer);
+    };
+    (async () => {
+      if (await agentPresent()) {
+        try {
+          const r = await agentScan(state.input);
+          show({ code: r.result, booking: r.ticket || null, verifyId: r.verifyId });
+        } catch (e) {
+          show({ code: e.code === "INVALID_TOKEN" ? RESULT.INVALID_QR : e.code, booking: null });
+        }
+      } else if (!cancelled) {
+        timer = setTimeout(() => show(KIOSK_MOCK_ENABLED ? verifyQrText(state.input) : { code: "GENERIC", booking: null }), VERIFY_DELAY_MS);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [state.screen, state.input]);
+
+  const printed = useCallback(() => setState((s) => ({ ...s, screen: "success" })), []);
+  const printFailed = useCallback((code) => setState((s) => ({ ...s, screen: "error", errorCode: code, errorBooking: null })), []);
 
   const onErrorAction = (id) => {
     if (id === "scan") openScanner();
@@ -100,7 +123,9 @@ export default function KioskApp() {
         {screen === "details" && state.result && (
           <BookingDetails result={state.result} onPrint={() => printAllowed && go({ screen: "printing" })} onCancel={reset} />
         )}
-        {screen === "printing" && printAllowed && <Printing booking={state.result.booking} onDone={() => go({ screen: "success" })} />}
+        {screen === "printing" && printAllowed && (state.result.verifyId
+          ? <AgentPrinting verifyId={state.result.verifyId} booking={state.result.booking} onDone={printed} onFail={printFailed} />
+          : <Printing booking={state.result.booking} onDone={printed} />)}
         {screen === "success" && printAllowed && <Success booking={state.result.booking} onDone={reset} />}
         {screen === "error" && <ErrorScreen code={state.errorCode} booking={state.errorBooking} onAction={onErrorAction} />}
       </div>
