@@ -26,3 +26,11 @@
   .kiosk-ticket-out { animation: none; transform: translateY(0); }
   .kiosk-led, .kiosk-scan-line, .kiosk-pulse-ring { animation: none; }
 }
+
+/* Print only the ticket. Scoped with :has so other pages of the site print normally. */
+@media print {
+  body:has(.kiosk-print-area) * { visibility: hidden; }
+  body:has(.kiosk-print-area) .kiosk-print-area,
+  body:has(.kiosk-print-area) .kiosk-print-area * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(.kiosk-print-area) .kiosk-print-area { position: fixed; inset: 0 auto auto 0; margin: 0; }
+}
