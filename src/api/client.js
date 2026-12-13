@@ -86,6 +86,8 @@ export const BookingsAPI = {
   quote: (payload) => api(`/bookings/quote`, { method: "POST", body: payload }),
   mine: () => api(`/bookings/mine`),
   get: (id) => api(`/bookings/${id}`),
+  // test only: a new kiosk token (the previous QR stops working)
+  issueKioskQr: (id) => api(`/bookings/${id}/kiosk-ticket/issue`, { method: "POST" }),
   cancel: (id) => api(`/bookings/${id}/cancel`, { method: "POST" }),
 };
 

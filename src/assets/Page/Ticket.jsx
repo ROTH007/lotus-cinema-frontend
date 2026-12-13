@@ -6,6 +6,9 @@ import { useLanguage } from "../../context/LanguageContext";
 import { BookingsAPI } from "../../api/client";
 import BookingSteps from "../Booking/BookingSteps";
 
+// Test builds only (dev server, or VITE_KIOSK_ENABLED="true"), like the /kiosk page itself.
+const KIOSK_QR_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
+
 export default function Ticket() {
   const { bookingId } = useParams();
   const { t } = useLanguage();
@@ -95,6 +98,8 @@ export default function Ticket() {
           </div>
         </div>
 
+        {KIOSK_QR_ENABLED && b.status === "CONFIRMED" && b.payment_status === "PAID" && <KioskQr key={bookingId} bookingId={bookingId} />}
+
         {/* Per-seat tickets */}
         <div className="mt-6 space-y-2">
           <h2 className="text-sm font-semibold text-gray-400">
@@ -145,3 +150,48 @@ const Info = ({ label, val }) => (
     <p className="font-medium">{val}</p>
   </div>
 );
+
+function KioskQr({ bookingId }) {
+  const { t } = useLanguage();
+  const [token, setToken] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const show = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setToken((await BookingsAPI.issueKioskQr(bookingId)).token);
+    } catch (e) {
+      setToken(""); // never leave a QR on screen that may no longer work
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 text-center print:hidden">
+      <button
+        type="button"
+        onClick={show}
+        disabled={busy}
+        className="bg-gray-800 hover:bg-gray-700 disabled:opacity-50 px-4 py-2 rounded-lg text-sm font-semibold"
+      >
+        {t("Show kiosk QR", "បង្ហាញកូដ QR សម្រាប់ម៉ាស៊ីន")}
+      </button>
+      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
+      {token && (
+        <div className="mt-4 rounded-2xl border border-gray-700 bg-gray-900 p-5">
+          <h2 className="font-bold">{t("Kiosk token", "កូដម៉ាស៊ីនសំបុត្រ")}</h2>
+          <p className="mb-3 text-xs text-gray-400">
+            {t("For test only. Pressing the button again replaces this code.", "សម្រាប់សាកល្បងប៉ុណ្ណោះ។ ចុចម្តងទៀត នឹងជំនួសកូដនេះ។")}
+          </p>
+          <div className="inline-block rounded-lg bg-white p-4">
+            <QRCodeCanvas value={token} size={240} aria-label="Kiosk QR" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
