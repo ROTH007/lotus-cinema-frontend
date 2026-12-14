@@ -29,7 +29,8 @@ import ManagerLocations from "./ManagerLocations";
 import ManagerCustomers from "./ManagerCustomers";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
-import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI } from "../../api/client";
+import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI, BranchesAPI } from "../../api/client";
+import { hallsOf, freshRows } from "./branchHalls";
 
 const TABS = [
   { key: "dashboard", icon: LayoutDashboard, en: "Dashboard", km: "ផ្ទាំងគ្រប់គ្រង" },
@@ -500,11 +501,13 @@ const SCREEN_TYPES = ["2D", "3D", "IMAX", "SCREENX", "4DX", "VIP"];
 function Showtimes({ t }) {
   const [movies, setMovies] = useState([]);
   const [halls, setHalls] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [branchId, setBranchId] = useState(""); // no default: the manager picks
   const [movieId, setMovieId] = useState("");
   const [date, setDate] = useState("");
   const [basePrice, setBasePrice] = useState(6);
   // one row per hall the movie should play in: { hallId, time, screenType }
-  const [rows, setRows] = useState([{ hallId: "", time: "18:30", screenType: "2D" }]);
+  const [rows, setRows] = useState(() => freshRows([]));
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -513,20 +516,24 @@ function Showtimes({ t }) {
       setMovies(m);
       if (m[0]) setMovieId((cur) => cur || m[0].id);
     });
-    ShowtimesAPI.halls().then((h) => {
-      setHalls(h);
-      if (h[0]) setRows((cur) => cur.map((r) => (r.hallId ? r : { ...r, hallId: h[0].hall_id })));
-    });
+    ShowtimesAPI.halls().then(setHalls);
+    BranchesAPI.list()
+      .then((r) => setBranches(r.branches || []))
+      .catch((e) => setMsg(e.message));
   };
   useEffect(() => {
     load();
   }, []);
 
-  const addRow = () =>
-    setRows((cur) => [
-      ...cur,
-      { hallId: halls[0]?.hall_id || "", time: "18:30", screenType: "2D" },
-    ]);
+  const branchHalls = hallsOf(halls, branches.find((b) => b.id === Number(branchId)));
+  const noHalls = !!branchId && !branchHalls.length;
+  const chooseBranch = (id) => {
+    setBranchId(id);
+    setRows(freshRows(hallsOf(halls, branches.find((b) => b.id === Number(id)))));
+    setMsg("");
+  };
+
+  const addRow = () => setRows((cur) => [...cur, ...freshRows(branchHalls)]);
   const removeRow = (i) => setRows((cur) => cur.filter((_, idx) => idx !== i));
   const setRow = (i, k, v) =>
     setRows((cur) => cur.map((r, idx) => (idx === i ? { ...r, [k]: v } : r)));
@@ -543,6 +550,7 @@ function Showtimes({ t }) {
         await ShowtimesAPI.create({
           movieId: Number(movieId),
           hallId: Number(r.hallId),
+          branchId: Number(branchId),
           date,
           time: r.time,
           basePrice: Number(basePrice),
@@ -609,6 +617,36 @@ function Showtimes({ t }) {
           />
         </div>
 
+        <div>
+          <label className="text-xs text-gray-400" htmlFor="showtime-branch">{t("Branch", "សាខា")}</label>
+          <select
+            id="showtime-branch"
+            value={branchId}
+            onChange={(e) => chooseBranch(e.target.value)}
+            disabled={busy}
+            className="w-full bg-gray-800 rounded-lg p-2 text-sm mt-1"
+          >
+            <option value="" disabled>
+              {t("Choose a branch", "ជ្រើសរើសសាខា")}
+            </option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {t(b.name, b.nameKm)}
+              </option>
+            ))}
+          </select>
+          {!branchId && (
+            <p className="text-xs text-red-400 mt-1">
+              {t("Choose a branch first.", "សូមជ្រើសរើសសាខាជាមុនសិន។")}
+            </p>
+          )}
+          {noHalls && (
+            <p className="text-xs text-red-400 mt-1" role="alert">
+              {t("This branch has no halls yet.", "សាខានេះមិនទាន់មានសាលទេ។")}
+            </p>
+          )}
+        </div>
+
         {/* per-hall rows */}
         <div className="space-y-2">
           <label className="text-xs text-gray-400">{t("Halls & times", "សាល និងម៉ោង")}</label>
@@ -617,9 +655,10 @@ function Showtimes({ t }) {
               <select
                 value={r.hallId}
                 onChange={(e) => setRow(i, "hallId", e.target.value)}
-                className="flex-1 bg-gray-800 rounded-lg p-2 text-xs"
+                disabled={!branchHalls.length}
+                className="flex-1 bg-gray-800 rounded-lg p-2 text-xs disabled:opacity-50"
               >
-                {halls.map((h) => (
+                {branchHalls.map((h) => (
                   <option key={h.hall_id} value={h.hall_id}>
                     {hallLabel(h)}
                   </option>
@@ -663,7 +702,7 @@ function Showtimes({ t }) {
 
         <button
           onClick={save}
-          disabled={busy}
+          disabled={busy || !branchHalls.length}
           className="w-full bg-red-600 hover:bg-red-500 disabled:opacity-50 py-2 rounded-lg font-semibold mt-2"
         >
           {busy
