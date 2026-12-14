@@ -78,6 +78,10 @@ export const ShowtimesAPI = {
   remove: (id) => api(`/showtimes/${id}`, { method: "DELETE" }),
 };
 
+export const KioskAPI = {
+  unlockKioskStaff: (password) => api(`/kiosk/staff-unlock`, { method: "POST", body: { password } }),
+};
+
 export const BookingsAPI = {
   create: (b) => api(`/bookings`, { method: "POST", body: b }),
   // Server-side price (same calculation as create). Public.

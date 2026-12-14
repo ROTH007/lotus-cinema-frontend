@@ -13,6 +13,8 @@ import Printing from "./screens/Printing";
 import Success from "./screens/Success";
 import ErrorScreen from "./screens/ErrorScreen";
 import AgentPrinting from "./screens/AgentPrinting";
+import StaffGate from "./screens/StaffGate";
+import { lockStaff, staffUnlocked } from "./staffSession";
 import { agentPresent, agentScan } from "./agentClient";
 import { KIOSK_MOCK_ENABLED } from "./mockBookings";
 import { verifyQrText, RESULT } from "./verifyBooking";
@@ -26,7 +28,23 @@ const STEP_OF = { welcome: 0, scanner: 1, verifying: 2, details: 2, error: 2, pr
 
 const INITIAL = { screen: "welcome", scanOptions: {}, input: null, result: null, errorCode: null, errorBooking: null, idleNotice: false };
 
+// Staff unlock the kiosk first. This only hides the screen in this tab; it protects no server data.
 export default function KioskApp() {
+  const [unlocked, setUnlocked] = useState(staffUnlocked);
+  const lock = useCallback(() => {
+    lockStaff();
+    setUnlocked(false);
+  }, []);
+
+  if (unlocked) return <KioskFlow onLock={lock} />;
+  return (
+    <KioskShell step={0} showStartOver={false}>
+      <StaffGate onUnlock={() => setUnlocked(true)} />
+    </KioskShell>
+  );
+}
+
+function KioskFlow({ onLock }) {
   const { t } = useLanguage();
   const [state, setState] = useState(INITIAL);
   const [session, setSession] = useState(0); // bumping it remounts every screen = clean state
@@ -57,6 +75,15 @@ export default function KioskApp() {
       IDLE_EVENTS.forEach((e) => window.removeEventListener(e, arm));
     };
   }, [state.screen]);
+
+  // An expired unlock takes effect on the welcome screen, so it never cuts off a customer or a print.
+  useEffect(() => {
+    if (state.screen !== "welcome") return undefined;
+    const check = () => !staffUnlocked() && onLock();
+    check();
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, [state.screen, onLock]);
 
   const openScanner = (scanOptions = {}) => go({ screen: "scanner", scanOptions, input: null, result: null, errorCode: null, errorBooking: null });
   const startVerify = (qrText) => go({ screen: "verifying", input: qrText });
@@ -129,6 +156,11 @@ export default function KioskApp() {
         {screen === "success" && printAllowed && <Success booking={state.result.booking} onDone={reset} />}
         {screen === "error" && <ErrorScreen code={state.errorCode} booking={state.errorBooking} onAction={onErrorAction} />}
       </div>
+      {screen !== "printing" && (
+        <button type="button" onClick={onLock} className="mx-auto mb-3 rounded-lg border border-white/20 px-4 py-2 text-sm text-gray-400 hover:bg-white/10">
+          {t("Lock", "ចាក់សោ")}
+        </button>
+      )}
     </KioskShell>
   );
 }
