@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   Loader2,
   DollarSign,
-  Ticket,
-  Film,
   Users,
   LayoutDashboard,
   Clapperboard,
@@ -32,6 +30,9 @@ import { useAuth } from "../../context/AuthContext";
 import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI, BranchesAPI } from "../../api/client";
 import { hallsOf, freshRows } from "./branchHalls";
 import { saveError } from "./saveError";
+import ManagerShell from "./ManagerShell";
+import ManagerDashboard from "./ManagerDashboard";
+import { MotionConfig } from "framer-motion";
 
 const TABS = [
   { key: "dashboard", icon: LayoutDashboard, en: "Dashboard", km: "ផ្ទាំងគ្រប់គ្រង" },
@@ -60,183 +61,27 @@ export default function Manager() {
   if (!user) return null;
   if (!isManager)
     return (
-      <div className="min-h-screen bg-gray-950 text-white pt-28 text-center">
+      <div className="min-h-screen bg-[#08090D] text-white pt-28 text-center">
         {t("Manager access only.", "សម្រាប់តែអ្នកគ្រប់គ្រង។")}
       </div>
     );
 
-  const active = TABS.find((x) => x.key === tab);
-
   return (
-    <div className="min-h-screen bg-gray-950 text-white pt-20 pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:grid lg:grid-cols-[220px_1fr] lg:gap-8">
-        {/* ---------- Sidebar ---------- */}
-        <aside className="lg:sticky lg:top-24 lg:h-fit mb-6 lg:mb-0">
-          <div className="hidden lg:block mb-6">
-            <p className="text-xs uppercase tracking-widest text-gray-500">
-              {t("Lotus Cinema", "Lotus Cinema")}
-            </p>
-            <h1 className="text-xl font-extrabold">{t("Manager", "អ្នកគ្រប់គ្រង")}</h1>
-            <p className="text-xs text-gray-500 mt-1">{user.username}</p>
-          </div>
-
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1">
-            {TABS.map((x) => {
-              const on = tab === x.key;
-              return (
-                <button
-                  key={x.key}
-                  onClick={() => setTab(x.key)}
-                  className={`flex-none flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                    on
-                      ? "bg-red-600 text-white shadow-lg shadow-red-600/20"
-                      : "text-gray-400 hover:text-white hover:bg-gray-900 border border-transparent"
-                  }`}
-                >
-                  <x.icon className="w-4 h-4 flex-none" />
-                  <span>{t(x.en, x.km)}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* ---------- Content ---------- */}
-        <main className="min-w-0">
-          <div className="flex items-center gap-2.5 mb-6">
-            {active && <active.icon className="w-6 h-6 text-red-500" />}
-            <h2 className="text-2xl font-extrabold">{active && t(active.en, active.km)}</h2>
-          </div>
-
-          {tab === "dashboard" && <Dashboard t={t} />}
-          {tab === "movies" && <Movies t={t} />}
-          {tab === "banner" && <ManagerBanners t={t} />}
-          {tab === "popup" && <ManagerPopups t={t} />}
-          {tab === "offers" && <ManagerOffers t={t} />}
-          {tab === "locations" && <ManagerLocations t={t} />}
-          {tab === "showtimes" && <Showtimes t={t} />}
-          {tab === "food" && <Food t={t} />}
-          {tab === "bookings" && <Bookings t={t} />}
-          {tab === "customers" && <ManagerCustomers t={t} />}
-          {tab === "reports" && <Reports t={t} />}
-        </main>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Dashboard ---------- */
-function Dashboard({ t }) {
-  const [d, setD] = useState(null);
-  useEffect(() => {
-    ManagerAPI.dashboard().then(setD);
-  }, []);
-  if (!d) return <Spin />;
-
-  const maxRev = Math.max(1, ...d.byMovie.map((m) => m.revenue));
-  const maxDay = Math.max(1, ...d.byDay.map((x) => x.revenue || 0));
-  const avgTicket =
-    d.totals.totalBookings > 0
-      ? d.totals.totalRevenue / d.totals.totalBookings
-      : 0;
-
-  return (
-    <div className="space-y-8">
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat
-          icon={DollarSign}
-          tint="from-green-500/20 to-green-500/5"
-          ring="ring-green-500/30"
-          color="text-green-400"
-          label={t("Total revenue", "ចំណូលសរុប")}
-          val={`$${d.totals.totalRevenue.toFixed(2)}`}
-          sub={`${t("avg", "មធ្យម")} $${avgTicket.toFixed(2)} / ${t("booking", "ការកក់")}`}
-        />
-        <Stat
-          icon={Ticket}
-          tint="from-red-500/20 to-red-500/5"
-          ring="ring-red-500/30"
-          color="text-red-400"
-          label={t("Bookings", "ការកក់")}
-          val={d.totals.totalBookings}
-        />
-        <Stat
-          icon={Film}
-          tint="from-purple-500/20 to-purple-500/5"
-          ring="ring-purple-500/30"
-          color="text-purple-400"
-          label={t("Now showing", "កំពុងបញ្ចាំង")}
-          val={d.totals.moviesShowing}
-        />
-        <Stat
-          icon={Users}
-          tint="from-blue-500/20 to-blue-500/5"
-          ring="ring-blue-500/30"
-          color="text-blue-400"
-          label={t("Customers", "អតិថិជន")}
-          val={d.totals.totalCustomers}
-        />
-      </div>
-
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Revenue by movie */}
-        <Card
-          title={t("Revenue by movie", "ចំណូលតាមភាពយន្ត")}
-          icon={TrendingUp}
-        >
-          {d.byMovie.length === 0 ? (
-            <Empty t={t} />
-          ) : (
-            <div className="space-y-3.5">
-              {d.byMovie.slice(0, 8).map((m) => (
-                <div key={m.title}>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="truncate pr-3 text-gray-300">{m.title}</span>
-                    <span className="font-mono text-yellow-400 flex-none">
-                      ${m.revenue.toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="bg-gray-800 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="bg-gradient-to-r from-red-600 to-yellow-500 h-full rounded-full transition-all duration-700"
-                      style={{ width: `${(m.revenue / maxRev) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        {/* Revenue by day — mini bar chart */}
-        <Card title={t("Revenue by day", "ចំណូលតាមថ្ងៃ")} icon={BarChart3}>
-          {d.byDay.length === 0 ? (
-            <Empty t={t} />
-          ) : (
-            <div className="flex items-end gap-2 h-40 pt-2">
-              {d.byDay.slice(-14).map((x) => (
-                <div key={x.day} className="flex-1 flex flex-col items-center gap-1.5 group">
-                  <span className="text-[10px] text-gray-500 opacity-0 group-hover:opacity-100 transition">
-                    ${Number(x.revenue).toFixed(0)}
-                  </span>
-                  <div
-                    className="w-full bg-gradient-to-t from-red-600 to-red-400 rounded-t transition-all duration-500 hover:from-red-500 hover:to-red-300"
-                    style={{
-                      height: `${Math.max(4, (x.revenue / maxDay) * 100)}%`,
-                    }}
-                    title={`${x.day}: $${Number(x.revenue).toFixed(2)}`}
-                  />
-                  <span className="text-[9px] text-gray-600 truncate w-full text-center">
-                    {String(x.day).slice(5)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <ManagerShell tabs={TABS} tab={tab} setTab={setTab} user={user} t={t}>
+        {tab === "dashboard" && <ManagerDashboard t={t} />}
+        {tab === "movies" && <Movies t={t} />}
+        {tab === "banner" && <ManagerBanners t={t} />}
+        {tab === "popup" && <ManagerPopups t={t} />}
+        {tab === "offers" && <ManagerOffers t={t} />}
+        {tab === "locations" && <ManagerLocations t={t} />}
+        {tab === "showtimes" && <Showtimes t={t} />}
+        {tab === "food" && <Food t={t} />}
+        {tab === "bookings" && <Bookings t={t} />}
+        {tab === "customers" && <ManagerCustomers t={t} />}
+        {tab === "reports" && <Reports t={t} />}
+      </ManagerShell>
+    </MotionConfig>
   );
 }
 
@@ -1805,19 +1650,6 @@ const MiniStat = ({ label, val, accent }) => (
 const Spin = () => (
   <div className="flex justify-center py-10">
     <Loader2 className="animate-spin" />
-  </div>
-);
-const Stat = ({ icon: Icon, color, label, val, sub, tint = "", ring = "" }) => (
-  <div
-    className={`relative overflow-hidden bg-gray-900 rounded-2xl p-5 border border-gray-800 ring-1 ${ring}`}
-  >
-    <div className={`absolute inset-0 bg-gradient-to-br ${tint} pointer-events-none`} />
-    <div className="relative">
-      <Icon className={`w-5 h-5 ${color} mb-3`} />
-      <p className="text-2xl font-extrabold leading-none">{val}</p>
-      <p className="text-xs text-gray-400 mt-1.5">{label}</p>
-      {sub && <p className="text-[10px] text-gray-500 mt-0.5">{sub}</p>}
-    </div>
   </div>
 );
 const Field = ({ label, value, onChange, type = "text" }) => (
