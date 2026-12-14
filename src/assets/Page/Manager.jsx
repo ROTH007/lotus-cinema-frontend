@@ -31,6 +31,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI, BranchesAPI } from "../../api/client";
 import { hallsOf, freshRows } from "./branchHalls";
+import { saveError } from "./saveError";
 
 const TABS = [
   { key: "dashboard", icon: LayoutDashboard, en: "Dashboard", km: "ផ្ទាំងគ្រប់គ្រង" },
@@ -509,6 +510,7 @@ function Showtimes({ t }) {
   // one row per hall the movie should play in: { hallId, time, screenType }
   const [rows, setRows] = useState(() => freshRows([]));
   const [msg, setMsg] = useState("");
+  const [fails, setFails] = useState([]); // one line per showtime the server refused
   const [busy, setBusy] = useState(false);
 
   const load = () => {
@@ -531,6 +533,7 @@ function Showtimes({ t }) {
     setBranchId(id);
     setRows(freshRows(hallsOf(halls, branches.find((b) => b.id === Number(id)))));
     setMsg("");
+    setFails([]);
   };
 
   const addRow = () => setRows((cur) => [...cur, ...freshRows(branchHalls)]);
@@ -540,6 +543,7 @@ function Showtimes({ t }) {
 
   const save = async () => {
     setMsg("");
+    setFails([]);
     if (!date) return setMsg(t("Pick a date", "ជ្រើសកាលបរិច្ឆេទ"));
     if (!rows.length) return setMsg(t("Add at least one hall", "បន្ថែមសាលយ៉ាងតិចមួយ"));
     setBusy(true);
@@ -558,10 +562,11 @@ function Showtimes({ t }) {
         });
         ok++;
       } catch (e) {
-        fails.push(e.message);
+        fails.push(`${r.time} — ${saveError(e)}`);
       }
     }
     setBusy(false);
+    setFails(fails);
     const movieName = movies.find((m) => m.id === Number(movieId))?.title || "";
     setMsg(
       t(
@@ -710,6 +715,11 @@ function Showtimes({ t }) {
             : t(`Create ${rows.length} showtime(s)`, `បង្កើត ${rows.length} ម៉ោង`)}
         </button>
         {msg && <p className="text-sm text-green-400">{msg}</p>}
+        {fails.map((f, i) => (
+          <p key={i} className="text-sm text-red-400" role="alert">
+            {f}
+          </p>
+        ))}
       </div>
       </div>
 
@@ -780,7 +790,8 @@ function ShowtimeList({ t, refreshKey }) {
       setEditing(null);
       load();
     } catch (e) {
-      setErr(e.message);
+      // shown inside the popup: it covers the list's own error line
+      setEditing((cur) => cur && { ...cur, error: saveError(e) });
     }
   };
 
@@ -1058,6 +1069,11 @@ function ShowtimeList({ t, refreshKey }) {
               >
                 {t("Save", "រក្សាទុក")}
               </button>
+              {editing.error && (
+                <p className="text-sm text-red-400" role="alert">
+                  {editing.error}
+                </p>
+              )}
             </div>
           </div>
         </div>
