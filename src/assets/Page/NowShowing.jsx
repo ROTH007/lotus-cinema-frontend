@@ -4,6 +4,7 @@ import { Star, Clock, Loader2, CalendarDays } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { MoviesAPI, ShowtimesAPI } from "../../api/client";
 import PosterImage from "./common/PosterImage";
+import { upcomingOn } from "./upcoming";
 
 /* 'YYYY-MM-DD' from the LOCAL date parts.
    NOT toISOString(): that converts to UTC, so in Cambodia (UTC+7)
@@ -41,7 +42,7 @@ function nextDays(n = 7) {
 
 // showComingSoonTab=false hides the "Coming Soon" tab (the homepage has its
 // own Coming Soon section).
-export default function NowShowing({ showComingSoonTab = true }) {
+export default function NowShowing({ showComingSoonTab = true, upcoming }) {
   const { t, isKhmer } = useLanguage();
   const days = nextDays(7);
 
@@ -60,10 +61,14 @@ export default function NowShowing({ showComingSoonTab = true }) {
   // movies playing on the chosen day
   useEffect(() => {
     if (tab !== "now") return;
+    let stale = false; // a slow reply for the previous day must not replace this one
     setMovies(null);
     ShowtimesAPI.byDate(date)
-      .then(setMovies)
-      .catch(() => setMovies([]));
+      .then((r) => !stale && setMovies(r))
+      .catch(() => !stale && setMovies([]));
+    return () => {
+      stale = true;
+    };
   }, [date, tab]);
 
   // coming soon list
@@ -74,8 +79,12 @@ export default function NowShowing({ showComingSoonTab = true }) {
       .catch(() => setSoon([]));
   }, [tab]);
 
-  // Now Showing = only movies that have a showtime (time + room) on the chosen day
-  const list = tab === "now" ? movies : soon;
+  // Now Showing = only movies with a not-yet-started showtime on the chosen day
+  const playing =
+    movies && upcoming !== undefined
+      ? upcoming ? upcomingOn(movies, upcoming, date) : movies
+      : null;
+  const list = tab === "now" ? playing : soon;
   const VISIBLE = 12;
   const shown = list && !expanded && list.length > VISIBLE ? list.slice(0, VISIBLE) : list;
 
@@ -154,9 +163,11 @@ export default function NowShowing({ showComingSoonTab = true }) {
           <div className="text-center py-16 text-gray-500">
             <CalendarDays className="w-10 h-10 mx-auto mb-3 opacity-40" />
             <p>
-              {tab === "now"
-                ? t("No screenings on this day.", "គ្មានការបញ្ចាំងនៅថ្ងៃនេះទេ។")
-                : t("Nothing announced yet.", "មិនទាន់មានការប្រកាសទេ។")}
+              {tab !== "now"
+                ? t("Nothing announced yet.", "មិនទាន់មានការប្រកាសទេ។")
+                : upcoming && !upcoming.any
+                  ? "មិនទាន់មានការបញ្ចាំងនាពេលខាងមុខ"
+                  : t("No screenings on this day.", "គ្មានការបញ្ចាំងនៅថ្ងៃនេះទេ។")}
             </p>
           </div>
         ) : (

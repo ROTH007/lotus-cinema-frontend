@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useLanguage } from "../../context/LanguageContext";
-import { BannersAPI, PopupsAPI } from "../../api/client";
+import { BannersAPI, MoviesAPI, PopupsAPI } from "../../api/client";
+import { loadUpcoming, upcomingBanners } from "./upcoming";
 import PosterImage from "./common/PosterImage";
 import NowShowing from "./NowShowing";
 import { ComingSoonSection, LocationsSection } from "./HomeSections";
@@ -14,13 +15,21 @@ function Homes() {
 
   // Banner movies: chosen by the manager (Manager → Banner), or the first
   // Now Showing movies when nothing has been chosen.
-  const [featured, setFeatured] = useState([]);
+  const [banners, setBanners] = useState([]);
+  // undefined = still checking, null = the check failed (then nothing is hidden)
+  const [upcoming, setUpcoming] = useState(undefined);
   useEffect(() => {
-    BannersAPI.list()
-      .then((b) => setFeatured(b.movies.filter((m) => m.banner || m.poster)))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    Promise.all([
+      BannersAPI.list()
+        .then((b) => setBanners(b.movies.filter((m) => m.banner || m.poster)))
+        .catch(() => {}),
+      loadUpcoming(MoviesAPI)
+        .then(setUpcoming)
+        .catch(() => setUpcoming(null)),
+    ]).finally(() => setLoading(false));
   }, []);
+  const featured =
+    upcoming === undefined ? [] : upcoming ? upcomingBanners(banners, upcoming) : banners;
 
   // Promo popup from Manager → Popup (null = none active today)
   const [popup, setPopup] = useState(null);
@@ -481,7 +490,7 @@ function Homes() {
 
         {/* clear banner card — same container as the navbar and every section below */}
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] aspect-[16/9] sm:aspect-[21/9] max-h-[520px] w-full bg-[#1A1A1A]">
+          {featured.length > 0 && <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] aspect-[16/9] sm:aspect-[21/9] max-h-[520px] w-full bg-[#1A1A1A]">
             {featured.map((movie, i) => (
               <Link
                 key={movie.id}
@@ -517,12 +526,12 @@ function Homes() {
                 ))}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </section>
 
       {/* ===== NOW SHOWING (date strip -> movie -> booking) ===== */}
-      <NowShowing showComingSoonTab={false} />
+      <NowShowing showComingSoonTab={false} upcoming={upcoming} />
 
       {/* ===== COMING SOON / LOCATIONS ===== */}
       <ComingSoonSection />
