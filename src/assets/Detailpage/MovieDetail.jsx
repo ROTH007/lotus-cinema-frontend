@@ -92,7 +92,9 @@ function MovieDetail() {
     );
 
   const title = isKhmer && m.titleKm ? m.titleKm : m.title;
-  const hasShowtimes = m.showtimes.length > 0;
+  // The server decides what has started (Phnom Penh time), not this device's clock.
+  const showtimes = m.showtimes.filter((s) => !s.started);
+  const hasShowtimes = showtimes.length > 0;
   const genreList = (isKhmer && m.genresKm?.filter(Boolean).length ? m.genresKm : m.genres) || [];
 
   return (
@@ -195,13 +197,13 @@ function MovieDetail() {
         <h2 className="text-xl sm:text-2xl font-semibold mb-4">
           {t("Showtimes", "ម៉ោងចាក់")}
         </h2>
-        {m.showtimes.length === 0 ? (
+        {!hasShowtimes ? (
           <p className="text-gray-400 text-sm">
             {t("No showtimes scheduled yet.", "មិនទាន់មានម៉ោងចាក់ទេ។")}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {m.showtimes.map((s) => (
+            {showtimes.map((s) => (
               <Link
                 key={s.showtime_id}
                 to={`/booking/${s.showtime_id}`}

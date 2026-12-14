@@ -264,6 +264,19 @@ export default function Booking() {
       </div>
     );
 
+  // Started (server's Phnom Penh time): no seat map. A payment already on screen carries on.
+  if (data.showtime.started && !pay)
+    return (
+      <div className="min-h-screen bg-[#0D0D0D] text-white pt-32 px-4 text-center">
+        <p role="alert">
+          {t("This show has already started. Please choose another time.", "ការបញ្ចាំងនេះបានចាប់ផ្ដើមហើយ។ សូមជ្រើសរើសម៉ោងផ្សេង។")}
+        </p>
+        <button type="button" onClick={() => navigate(`/Detail/${data.showtime.movie_id}#showtimes`)} className="mt-4 rounded-lg bg-red-600 px-4 py-2 font-semibold hover:bg-red-500">
+          {t("See other showtimes", "មើលម៉ោងបញ្ចាំងផ្សេង")}
+        </button>
+      </div>
+    );
+
   const selectedSeats = data.seats.filter((s) => selected.includes(s.show_seat_id));
 
   const foodLines = Object.entries(cart)
