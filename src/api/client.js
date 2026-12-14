@@ -45,6 +45,7 @@ export async function api(path, { method = "GET", body } = {}) {
   if (!res.ok) {
     const err = new Error(data.error || "Something went wrong");
     err.status = res.status; // e.g. 429 from the coupon check
+    err.code = data.code; // only some routes send one
     throw err;
   }
   return data;
@@ -80,6 +81,17 @@ export const ShowtimesAPI = {
 
 export const KioskAPI = {
   unlockKioskStaff: (password) => api(`/kiosk/staff-unlock`, { method: "POST", body: { password } }),
+};
+
+// Kiosk devices (manager only, checked on the server).
+export const KioskManagerAPI = {
+  list: () => api(`/manager/kiosks`),
+  register: (label, cinemaId) => api(`/manager/kiosks`, { method: "POST", body: { label, cinemaId } }),
+  setupCode: (id) => api(`/manager/kiosks/${id}/setup-code`, { method: "POST" }),
+  assign: (id, cinemaId) => api(`/manager/kiosks/${id}/cinema`, { method: "POST", body: { cinemaId } }),
+  lock: (id, reason, lockedUntil) => api(`/manager/kiosks/${id}/lock`, { method: "POST", body: { reason, lockedUntil } }),
+  unlock: (id) => api(`/manager/kiosks/${id}/unlock`, { method: "POST" }),
+  revoke: (id) => api(`/manager/kiosks/${id}/revoke`, { method: "POST" }),
 };
 
 export const BookingsAPI = {
