@@ -2,11 +2,13 @@
 // Movie data now comes from the database via the API (was a hardcoded array).
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Play, Heart, Star, Clock, Loader2, Ticket } from "lucide-react";
+import { Play, Heart, Star, Clock, Loader2, Ticket, MapPin, ExternalLink } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { MoviesAPI, FavoritesAPI } from "../../api/client";
 import PosterImage from "../Page/common/PosterImage";
+import { useBranches, mapsUrl } from "../Locations/useBranches";
+import { branchOptions } from "./branchShowtimes";
 
 // colour per screen type
 function screenBadge(type) {
@@ -36,6 +38,8 @@ function MovieDetail() {
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [reviewMsg, setReviewMsg] = useState("");
+  const { branches, failed: branchesFailed } = useBranches();
+  const [branchId, setBranchId] = useState(null); // no default: the customer picks
 
   const load = () =>
     MoviesAPI.get(id)
@@ -43,6 +47,7 @@ function MovieDetail() {
       .catch((e) => setError(e.message));
 
   useEffect(() => {
+    setBranchId(null);
     load();
   }, [id]);
 
@@ -93,8 +98,11 @@ function MovieDetail() {
 
   const title = isKhmer && m.titleKm ? m.titleKm : m.title;
   // The server decides what has started (Phnom Penh time), not this device's clock.
-  const showtimes = m.showtimes.filter((s) => !s.started);
-  const hasShowtimes = showtimes.length > 0;
+  const options = branchOptions(branches || [], m.showtimes);
+  const hasShowtimes = options.some((o) => o.shows.length > 0);
+  const showtimes = options.find((o) => o.id === branchId)?.shows;
+  // nothing to say until the branches have loaded
+  const noShowtimes = branches !== null && !branchesFailed && !hasShowtimes;
   const genreList = (isKhmer && m.genresKm?.filter(Boolean).length ? m.genresKm : m.genres) || [];
 
   return (
@@ -183,7 +191,7 @@ function MovieDetail() {
                 {isFavorite ? t("Favorited", "បានចូលចិត្ត") : t("Favorite", "ចូលចិត្ត")}
               </button>
             </div>
-            {!hasShowtimes && (
+            {noShowtimes && (
               <p id="no-showtimes-note" className="mt-3 text-sm text-gray-400">
                 {t("No showtimes yet — booking opens when screenings are added.", "មិនទាន់មានម៉ោងចាក់ទេ — អាចកក់បានពេលមានកាលវិភាគ។")}
               </p>
@@ -197,13 +205,56 @@ function MovieDetail() {
         <h2 className="text-xl sm:text-2xl font-semibold mb-4">
           {t("Showtimes", "ម៉ោងចាក់")}
         </h2>
-        {!hasShowtimes ? (
+        {branches === null ? (
+          <Loader2 className="w-6 h-6 animate-spin text-red-500" />
+        ) : branchesFailed ? (
+          <p role="alert" className="text-red-400 text-sm">
+            {t("Could not load the cinema branches. Please reload the page.", "មិនអាចផ្ទុកសាខាបានទេ។ សូមផ្ទុកទំព័រម្តងទៀត។")}
+          </p>
+        ) : !hasShowtimes ? (
           <p className="text-gray-400 text-sm">
-            {t("No showtimes scheduled yet.", "មិនទាន់មានម៉ោងចាក់ទេ។")}
+            {t("No upcoming screenings yet. Please check back soon.", "មិនទាន់មានការបញ្ចាំងនាពេលខាងមុខទេ។ សូមត្រឡប់មកមើលម្តងទៀត។")}
           </p>
         ) : (
+          <>
+          <h3 className="text-sm text-gray-400 mb-3">{t("Choose a cinema branch", "សូមជ្រើសរើសសាខា")}</h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+            {options.map((b) => (
+              <div
+                key={b.id}
+                className={`rounded-xl border p-4 transition ${
+                  b.id === branchId ? "border-red-600 bg-red-600/10" : "border-gray-800 bg-gray-900 hover:border-red-500/50"
+                }`}
+              >
+                <button type="button" onClick={() => setBranchId(b.id)} aria-pressed={b.id === branchId} className="w-full text-left">
+                  <span className="block font-semibold">{t(b.name, b.nameKm)}</span>
+                  <span className="mt-1 flex gap-2 text-sm text-gray-400">
+                    <MapPin className="w-4 h-4 mt-0.5 flex-none text-red-500" />
+                    {t(b.address, b.addressKm)}
+                  </span>
+                  <span className="mt-2 block text-xs font-semibold text-green-400">
+                    {b.shows.length} {t("upcoming showtimes", "ម៉ោងបញ្ចាំងខាងមុខ")}
+                  </span>
+                </button>
+                <a
+                  href={mapsUrl(b)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-red-400"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  {t("Google Maps", "ផែនទី Google")}
+                </a>
+              </div>
+            ))}
+          </div>
+          {showtimes?.length === 0 && (
+            <p className="text-gray-400 text-sm">
+              {t("No upcoming screenings at this branch.", "សាខានេះមិនទាន់មានការបញ្ចាំងនាពេលខាងមុខទេ។")}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {showtimes.map((s) => (
+            {showtimes?.map((s) => (
               <Link
                 key={s.showtime_id}
                 to={`/booking/${s.showtime_id}`}
@@ -240,6 +291,7 @@ function MovieDetail() {
               </Link>
             ))}
           </div>
+          </>
         )}
       </section>
 

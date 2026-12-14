@@ -68,8 +68,13 @@ export default function Ticket() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 mt-5 text-sm">
-              <Info label={t("Cinema", "រោងកុន")} val={b.cinema} />
+              <Info label={t("Cinema", "រោងកុន")} val={b.branch ? t(b.branch.name, b.branch.nameKm) : b.cinema} />
               <Info label={t("City", "ទីក្រុង")} val={b.city} />
+              {b.branch && (
+                <div className="col-span-2">
+                  <Info label={t("Address", "អាសយដ្ឋាន")} val={t(b.branch.address, b.branch.addressKm)} />
+                </div>
+              )}
               <Info label={t("Date", "កាលបរិច្ឆេទ")} val={b.show_date} />
               <Info label={t("Time", "ម៉ោង")} val={b.start_time} />
               <Info label={t("Hall", "សាល")} val={`${b.hall_name} (${b.hall_type})`} />

@@ -41,7 +41,13 @@ const PAYMENTS = [
 
 const SEAT_POLL_MS = 4000; // how often the seat map is refreshed while the seat step is open
 
+// A new showtime (and so maybe another branch) starts empty: no seats, price or promo carried over.
 export default function Booking() {
+  const { showtimeId } = useParams();
+  return <BookingScreen key={showtimeId} />;
+}
+
+function BookingScreen() {
   const { showtimeId } = useParams();
   const { t, isKhmer } = useLanguage();
   const { user } = useAuth();
@@ -447,9 +453,20 @@ export default function Booking() {
   };
   const cancel = () => navigate(`/Detail/${st.movie_id}`);
 
-  // date / time / type — right column on desktop, one row on phones
+  // date / time / type / branch — right column on desktop, rows on phones
   const showInfo = (
     <>
+      <div className="col-span-3">
+        <p className="text-xs text-gray-500 mb-1.5">{t("Branch:", "សាខា៖")}</p>
+        {st.branch ? (
+          <>
+            <p className="text-sm font-bold">{t(st.branch.name, st.branch.nameKm)}</p>
+            <p className="text-[11px] text-gray-500 mt-0.5">{t(st.branch.address, st.branch.addressKm)}</p>
+          </>
+        ) : (
+          <p className="text-sm font-bold">{st.cinema}</p>
+        )}
+      </div>
       <div>
         <p className="text-xs text-gray-500 mb-1.5">{t("Date:", "កាលបរិច្ឆេទ៖")}</p>
         <div className="inline-flex flex-col items-center justify-center w-[70px] h-[70px] border border-white/15 bg-[#1A1A1A] rounded">
