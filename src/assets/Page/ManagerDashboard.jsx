@@ -38,7 +38,7 @@ function CountUp({ value, format }) {
 function Panel({ title, icon, children, delay = 0 }) {
   const Icon = icon;
   return (
-    <Motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }} className={`${GLASS} p-5 min-w-0`}>
+    <Motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }} className={`${GLASS} p-4 sm:p-5 min-w-0 flex flex-col`}>
       <h3 className="flex items-center gap-2 text-sm mb-4">
         <Icon className="w-4 h-4 text-[#00D9FF]" />
         {title}
@@ -74,12 +74,15 @@ function Figures({ t, d }) {
   ];
   const movies = d.byMovie.slice(0, 8);
   const days = d.byDay.slice(-14);
-  const maxMovie = Math.max(1, ...d.byMovie.map((m) => Number(m.revenue)));
-  const maxDay = Math.max(1, ...d.byDay.map((x) => Number(x.revenue) || 0));
+  const maxMovie = Math.max(1, ...movies.map((m) => Number(m.revenue)));
+  const maxDay = Math.max(1, ...days.map((x) => Number(x.revenue) || 0));
+  // cyan only; the highest bar is the bright one
+  const tone = (value, max, to) => (Number(value) === max ? `bg-gradient-to-${to} from-[#00D9FF] to-[#9DF0FF]` : `bg-gradient-to-${to} from-[#00D9FF]/25 to-[#00D9FF]/70`);
+  const short = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toFixed(0));
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-4 sm:gap-6">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
@@ -104,7 +107,7 @@ function Figures({ t, d }) {
           {movies.length === 0 ? (
             <Nothing t={t} />
           ) : (
-            <div className="space-y-3.5">
+            <div className={`flex-1 flex flex-col gap-3 ${movies.length >= 5 ? "justify-between" : "justify-start"}`}>
               {movies.map((m, i) => (
                 <div key={m.title}>
                   <div className="flex justify-between text-xs mb-1.5">
@@ -116,7 +119,7 @@ function Figures({ t, d }) {
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: Number(m.revenue) / maxMovie }}
                       transition={{ duration: 0.7, delay: 0.25 + i * 0.04, ease: "easeOut" }}
-                      className="h-full origin-left rounded-full bg-gradient-to-r from-[#00D9FF]/50 to-[#00D9FF]"
+                      className={`h-full origin-left rounded-full ${tone(m.revenue, maxMovie, "r")}`}
                     />
                   </div>
                 </div>
@@ -129,21 +132,24 @@ function Figures({ t, d }) {
           {days.length === 0 ? (
             <Nothing t={t} />
           ) : (
-            <div className="flex items-stretch gap-1 sm:gap-2 h-48">
+            <div className="flex-1 min-h-52 max-h-[21rem] flex items-stretch justify-center gap-1 sm:gap-2">
               {days.map((x, i) => (
-                <div key={x.day} className="group flex-1 min-w-0 flex flex-col items-center gap-1.5" title={`${x.day}: ${money(x.revenue)}`}>
-                  <span className="text-[10px] text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">${Number(x.revenue).toFixed(0)}</span>
-                  <div className="flex-1 w-full flex items-end">
-                    <div className="w-full" style={{ height: `${Math.max(4, (Number(x.revenue) / maxDay) * 100)}%` }}>
+                <div key={x.day} className="flex-1 min-w-4 sm:min-w-6 max-w-14 flex flex-col items-center gap-1.5" title={`${x.day}: ${money(x.revenue)}`}>
+                  <div className="flex-1 w-full flex items-end pt-4">
+                    <div className="relative w-full" style={{ height: `${Math.max(4, (Number(x.revenue) / maxDay) * 100)}%` }}>
+                      <span className="absolute bottom-full inset-x-0 mb-1 flex justify-center whitespace-nowrap text-[8px] sm:text-[10px] text-gray-400">
+                        <span className="hidden sm:inline">$</span>
+                        {short(Number(x.revenue) || 0)}
+                      </span>
                       <Motion.div
                         initial={{ scaleY: 0 }}
                         animate={{ scaleY: 1 }}
                         transition={{ duration: 0.6, delay: 0.25 + i * 0.03, ease: "easeOut" }}
-                        className="h-full origin-bottom rounded-t bg-gradient-to-t from-[#00D9FF]/30 to-[#00D9FF] group-hover:brightness-125"
+                        className={`h-full origin-bottom rounded-t ${tone(x.revenue, maxDay, "t")}`}
                       />
                     </div>
                   </div>
-                  <span className="text-[9px] text-gray-500 truncate w-full text-center">
+                  <span className="text-[9px] text-gray-500 whitespace-nowrap">
                     <span className="sm:hidden">{String(x.day).slice(8)}</span>
                     <span className="hidden sm:inline">{String(x.day).slice(5)}</span>
                   </span>

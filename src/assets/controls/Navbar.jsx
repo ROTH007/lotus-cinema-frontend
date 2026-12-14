@@ -89,6 +89,9 @@ function Navbar() {
   const mobileLinkClasses =
     "relative text-sm font-semibold uppercase tracking-wide text-gray-200 transition-all duration-300 hover:text-red-500 before:content-[''] before:absolute before:-bottom-1 before:left-0 before:w-0 before:h-[2px] before:bg-red-500 before:transition-all before:duration-300 hover:before:w-full";
 
+  // The manager area has its own header (ManagerShell). After the hooks, so their order never changes.
+  if (/^\/manager(\/|$)/i.test(pathname)) return null;
+
   return (
     <nav className="fixed top-0 w-full z-50 bg-black/60 backdrop-blur-md border-b border-gray-800 shadow-[0_2px_20px_rgba(0,0,0,0.4)]">
       <div className={CONTAINER}>
