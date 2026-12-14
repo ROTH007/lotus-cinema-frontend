@@ -105,6 +105,7 @@ function KioskFlow({ onLock }) {
           const r = await agentScan(state.input);
           show({ code: r.result, booking: r.ticket || null, verifyId: r.verifyId });
         } catch (e) {
+          if (e.code === "STAFF_LOGIN_REQUIRED") return !cancelled && onLock();
           show({ code: e.code === "INVALID_TOKEN" ? RESULT.INVALID_QR : e.code, booking: null });
         }
       } else if (!cancelled) {
@@ -115,10 +116,14 @@ function KioskFlow({ onLock }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [state.screen, state.input]);
+  }, [state.screen, state.input, onLock]);
 
   const printed = useCallback(() => setState((s) => ({ ...s, screen: "success" })), []);
-  const printFailed = useCallback((code) => setState((s) => ({ ...s, screen: "error", errorCode: code, errorBooking: null })), []);
+  const printFailed = useCallback(
+    // the unlock ran out before printing began: ask for the staff password again
+    (code) => (code === "STAFF_LOGIN_REQUIRED" ? onLock() : setState((s) => ({ ...s, screen: "error", errorCode: code, errorBooking: null }))),
+    [onLock]
+  );
 
   const onErrorAction = (id) => {
     if (id === "scan") openScanner();

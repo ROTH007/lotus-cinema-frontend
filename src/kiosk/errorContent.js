@@ -29,6 +29,19 @@ export const ERROR_CONTENT = {
     actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
   },
   UNCERTAIN: SEE_STAFF_PRINT,
+  WRONG_CINEMA: {
+    title: ["This ticket is for another cinema", "សំបុត្រនេះសម្រាប់រោងកុនផ្សេង"],
+    message: [
+      "Tickets can only be printed at the cinema that is showing the film. Please see our staff.",
+      "អាចបោះពុម្ពសំបុត្របានតែនៅរោងកុនដែលបញ្ចាំងប៉ុណ្ណោះ។ សូមទាក់ទងបុគ្គលិក។",
+    ],
+    actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
+  },
+  DEVICE_NEEDS_BRANCH: {
+    title: ["This kiosk is not set up yet", "គីយ៉ូសនេះមិនទាន់បានរៀបចំទេ"],
+    message: ["This kiosk has no cinema assigned. Please see our staff.", "គីយ៉ូសនេះមិនទាន់បានកំណត់រោងកុនទេ។ សូមទាក់ទងបុគ្គលិក។"],
+    actions: [{ id: "start", primary: true, label: ["Back to start", "ត្រឡប់ទៅដើម"] }],
+  },
   CANCELLED: {
     title: ["This booking was cancelled", "ការកក់នេះត្រូវបានលុបចោល"],
     message: ["Tickets cannot be printed for this booking. Please see our staff.", "មិនអាចបោះពុម្ពសំបុត្រសម្រាប់ការកក់នេះបានទេ។ សូមទាក់ទងបុគ្គលិក។"],

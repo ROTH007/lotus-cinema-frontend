@@ -1,10 +1,13 @@
 // The browser talks only to the local kiosk agent, never to the backend's kiosk API.
 const AGENT_URL = (import.meta.env.VITE_KIOSK_AGENT_URL || "http://127.0.0.1:4002").replace(/\/$/, "");
 
+import { staffToken } from "./staffSession";
+
 async function call(route, body, timeoutMs = 25_000) {
+  const token = body && staffToken();
   const res = await fetch(`${AGENT_URL}/agent/v1/${route}`, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: body ? { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(timeoutMs),
   });
