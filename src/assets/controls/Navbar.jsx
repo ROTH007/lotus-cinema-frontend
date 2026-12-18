@@ -17,6 +17,7 @@ import {
   Phone,
   MapPin,
   ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
@@ -35,6 +36,7 @@ function Navbar() {
   const [favoritesCount, setFavoritesCount] = useState(0);
   const { isKhmer, toggleLanguage, t } = useLanguage();
   const { user, logout, isManager } = useAuth();
+  const isSuper = user?.role === "SUPERADMIN"; // closure approvals; the server checks the role again
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -128,6 +130,14 @@ function Navbar() {
                     className="flex items-center gap-1.5 rounded-full border border-[#6e957e]/60 px-4 py-2 text-sm font-semibold text-[#a3c5b1] transition hover:bg-[#6e957e]/20"
                   >
                     <LayoutDashboard size={15} /> {t("Manager", "អ្នកគ្រប់គ្រង")}
+                  </Link>
+                )}
+                {isSuper && (
+                  <Link
+                    to="/approvals"
+                    className="flex items-center gap-1.5 rounded-full border border-[#6e957e]/60 px-4 py-2 text-sm font-semibold text-[#a3c5b1] transition hover:bg-[#6e957e]/20"
+                  >
+                    <ShieldCheck size={15} /> {t("Approvals", "ការយល់ព្រម")}
                   </Link>
                 )}
                 <Link to="/my-bookings" className={pill}>
@@ -295,6 +305,15 @@ function Navbar() {
                   className="flex items-center justify-center gap-2 text-[#a3c5b1] border border-[#6e957e]/60 px-4 py-2 rounded-lg text-sm font-semibold"
                 >
                   <LayoutDashboard size={16} /> {t("Manager", "អ្នកគ្រប់គ្រង")}
+                </Link>
+              )}
+              {isSuper && (
+                <Link
+                  to="/approvals"
+                  onClick={closeMenu}
+                  className="flex items-center justify-center gap-2 text-[#a3c5b1] border border-[#6e957e]/60 px-4 py-2 rounded-lg text-sm font-semibold"
+                >
+                  <ShieldCheck size={16} /> {t("Approvals", "ការយល់ព្រម")}
                 </Link>
               )}
               <Link

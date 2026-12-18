@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Loader2, Check, X, MapPin, Film, Phone, Clock } from "lucide-react";
 import { BranchesAPI, assetUrl } from "../../api/client";
+import { ACTION_LABEL, closureError } from "./closureShared";
 import { Thumb, Switch, ImageField } from "./ManagerShared";
 import { inputCls, useImageField } from "./managerUtils";
 
@@ -133,11 +134,96 @@ function BranchForm({ t, initial, onCancel, onSaved }) {
   );
 }
 
+// ---- branch closure requests -------------------------------------------------
+// A branch status changes only when a SUPERADMIN approves a request (backend routes/branchClosure.js).
+const REASON_MIN = 10;
+const REASON_MAX = 500;
+const STATUS_BADGE = {
+  ACTIVE: { cls: "bg-green-500/15 text-green-400", en: "Open", km: "បើក" },
+  TEMPORARILY_CLOSED: { cls: "bg-amber-500/15 text-amber-400", en: "Temporarily closed", km: "បិទបណ្ដោះអាសន្ន" },
+  INACTIVE: { cls: "bg-gray-700/50 text-gray-400", en: "Inactive", km: "មិនសកម្ម" },
+};
+// The one request a status allows. Anything else would only get 409 BRANCH_STATE.
+const NEXT_ACTION = {
+  ACTIVE: { action: "CLOSE_TEMP", en: "Request temporary closure", km: "ស្នើសុំបិទបណ្ដោះអាសន្ន" },
+  TEMPORARILY_CLOSED: { action: "REOPEN", en: "Request reopening", km: "ស្នើសុំបើកឡើងវិញ" },
+};
+function StatusBadge({ status, t }) {
+  const b = STATUS_BADGE[status] || STATUS_BADGE.INACTIVE;
+  return <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${b.cls}`}>{t(b.en, b.km)}</span>;
+}
+
+// Reason box + send, for one branch. Asks for confirmation first.
+function ClosureRequestBox({ t, branch, onSent, onError, onCancel }) {
+  const step = NEXT_ACTION[branch.status];
+  const [reason, setReason] = useState("");
+  const [sending, setSending] = useState(false);
+  const len = reason.trim().length;
+  const valid = len >= REASON_MIN && len <= REASON_MAX;
+
+  const send = async () => {
+    if (!valid) return;
+    const ok = confirm(
+      t(
+        `Send this request for "${branch.name}"?\n\nA SUPERADMIN must approve it before anything changes. Existing showtimes and bookings are not affected.`,
+        `ផ្ញើសំណើនេះសម្រាប់ "${branch.name}"?\n\nត្រូវការ SUPERADMIN យល់ព្រមមុននឹងមានការផ្លាស់ប្តូរ។ ការបញ្ចាំង និងការកក់ដែលមានស្រាប់មិនត្រូវបានប៉ះពាល់ទេ។`
+      )
+    );
+    if (!ok) return;
+    setSending(true);
+    try {
+      await BranchesAPI.requestClosure(branch.id, { action: step.action, reason: reason.trim() });
+      onSent();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="w-full basis-full space-y-2 border-t border-gray-800 pt-3">
+      <label className="block">
+        <span className="text-xs text-gray-400">{t("Reason (sent to the SUPERADMIN)", "មូលហេតុ (ផ្ញើទៅ SUPERADMIN)")}</span>
+        <textarea className={`${inputCls} min-h-[72px]`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} name="closureReason" />
+      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={`text-[11px] ${valid || !len ? "text-gray-500" : "text-red-400"}`}>
+          {len}/{REASON_MAX} · {t(`at least ${REASON_MIN} characters`, `យ៉ាងតិច ${REASON_MIN} តួអក្សរ`)}
+        </span>
+        <div className="flex gap-2">
+          <button type="button" onClick={onCancel} className="text-xs font-semibold bg-gray-800 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg">
+            {t("Cancel", "បោះបង់")}
+          </button>
+          <button type="button" disabled={!valid || sending} onClick={send} className="flex items-center gap-1.5 text-xs font-semibold bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed">
+            {sending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {t("Send request", "ផ្ញើសំណើ")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ManagerLocations({ t }) {
   const [branches, setBranches] = useState(null);
   const [editing, setEditing] = useState(null); // null | {} (new) | branch
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [requests, setRequests] = useState([]);
+  const [asking, setAsking] = useState(null); // branch id whose reason box is open
+
+  // 403 here is normal (the role is checked in the database, a stale token can differ); 503 means not migrated.
+  const loadRequests = useCallback(
+    () => BranchesAPI.closureRequests().then((r) => setRequests(r.requests || [])).catch(() => setRequests([])),
+    []
+  );
+  const reloadAll = () => Promise.all([load(), loadRequests()]);
+  const failClosure = async (e) => {
+    setMsg({ ok: false, text: closureError(e, t) });
+    if (e.status === 409) await reloadAll();
+  };
+  const pendingFor = (id) => requests.find((r) => r.branchId === id && r.status === "PENDING");
 
   const load = useCallback(
     () =>
@@ -151,7 +237,8 @@ export default function ManagerLocations({ t }) {
   );
   useEffect(() => {
     load();
-  }, [load]);
+    loadRequests();
+  }, [load, loadRequests]);
 
   const toggle = async (b) => {
     setBusy(b.id);
@@ -227,7 +314,10 @@ export default function ManagerLocations({ t }) {
           </div>
         ) : (
           <ul className="space-y-2">
-            {branches.map((b) => (
+            {branches.map((b) => {
+              // A server without branches.status sends none: read it as ACTIVE, once, and use only this below.
+              const status = b.status || "ACTIVE";
+              return (
               <li key={b.id} data-branch-id={b.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 bg-gray-950/60 border border-gray-800 rounded-xl p-2">
                 <Thumb src={assetUrl(b.imageUrl)} className="w-24 sm:w-36 aspect-[16/9]" fallback={<Film className="w-6 h-6 text-red-500/50" />} />
                 <div className="min-w-0 flex-1">
@@ -239,8 +329,21 @@ export default function ManagerLocations({ t }) {
                     <span>{t("order", "លំដាប់")} {b.sortOrder}</span>
                     {!b.isActive && <span className="text-gray-400 font-semibold uppercase">{t("Hidden", "លាក់")}</span>}
                   </p>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <StatusBadge status={status} t={t} />
+                    {pendingFor(b.id) && (
+                      <span className="text-[11px] text-amber-400">
+                        {t(`Waiting for approval: ${t(ACTION_LABEL[pendingFor(b.id).action].en, ACTION_LABEL[pendingFor(b.id).action].km)}`, `រង់ចាំការយល់ព្រម៖ ${ACTION_LABEL[pendingFor(b.id).action].km}`)}
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <div className="flex items-center justify-end gap-2 w-full sm:w-auto sm:ml-auto border-t border-gray-800 pt-2 sm:border-0 sm:pt-0">
+                  {NEXT_ACTION[status] && !pendingFor(b.id) && asking !== b.id && (
+                    <button type="button" onClick={() => { setMsg(null); setAsking(b.id); }} className="text-xs font-semibold bg-amber-600/20 text-amber-300 hover:bg-amber-600/30 px-3 py-2 rounded-lg">
+                      {t(NEXT_ACTION[status].en, NEXT_ACTION[status].km)}
+                    </button>
+                  )}
                   <Switch on={b.isActive} disabled={busy === b.id} onChange={() => toggle(b)} label={t(`Active: ${b.name}`, `សកម្ម៖ ${b.name}`)} />
                   <button type="button" onClick={() => { setMsg(null); setEditing(b); }} aria-label={t(`Edit ${b.name}`, `កែ ${b.name}`)} className="p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white">
                     <Pencil className="w-4 h-4" />
@@ -249,8 +352,22 @@ export default function ManagerLocations({ t }) {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
+                {asking === b.id && NEXT_ACTION[status] && (
+                  <ClosureRequestBox
+                    t={t}
+                    branch={{ ...b, status }}
+                    onCancel={() => setAsking(null)}
+                    onError={failClosure}
+                    onSent={async () => {
+                      setAsking(null);
+                      await reloadAll();
+                      setMsg({ ok: true, text: t("Request sent. A SUPERADMIN must approve it.", "បានផ្ញើសំណើ។ ត្រូវការ SUPERADMIN យល់ព្រម។") });
+                    }}
+                  />
+                )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>

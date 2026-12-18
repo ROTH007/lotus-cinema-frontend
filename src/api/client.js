@@ -135,6 +135,11 @@ export const BranchesAPI = {
   create: (b) => api(`/branches`, { method: "POST", body: b }),
   update: (id, b) => api(`/branches/${id}`, { method: "PUT", body: b }),
   remove: (id) => api(`/branches/${id}`, { method: "DELETE" }),
+  // Closure requests (routes/branchClosure.js): a branch status changes only when a SUPERADMIN approves.
+  requestClosure: (id, body) => api(`/branches/${id}/closure-requests`, { method: "POST", body }),
+  closureRequests: () => api(`/branch-closure-requests`),
+  approveClosure: (rid) => api(`/branch-closure-requests/${rid}/approve`, { method: "POST" }),
+  rejectClosure: (rid) => api(`/branch-closure-requests/${rid}/reject`, { method: "POST" }),
 };
 
 // Shared image upload (manager). Sends the file's raw bytes; the server checks

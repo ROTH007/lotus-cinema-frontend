@@ -15,6 +15,7 @@ import Booking from "../Page/Booking";
 import Ticket from "../Page/Ticket";
 import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
+import Approvals from "../Page/Approvals";
 import SnackPage from "../Page/SnackPage";
 import OffersPage from "../Page/OffersPage";
 import LocationPage from "../Page/LocationPage";
@@ -58,6 +59,7 @@ function Body() {
 
             {/* Manager area */}
             <Route path="/manager" element={<Manager />} />
+            <Route path="/approvals" element={<Approvals />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
             <Route path="/Movie" element={<Navigate to="/" replace />} />
