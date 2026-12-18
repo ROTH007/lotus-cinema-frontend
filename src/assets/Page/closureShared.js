@@ -16,3 +16,39 @@ export function closureError(e, t) {
     : "";
   return hint ? `${e.message} — ${hint}` : e.message;
 }
+
+// Waiting requests (PENDING) and the history (APPROVED / REJECTED, newest decision first).
+// The server sends every request to a SUPERADMIN, newest first, so this only splits and orders them.
+export function splitRequests(requests) {
+  const all = requests || [];
+  const when = (r) => Date.parse(r.decidedAt) || 0;
+  return {
+    pending: all.filter((r) => r.status === "PENDING"),
+    history: all
+      .filter((r) => r.status === "APPROVED" || r.status === "REJECTED")
+      .sort((a, b) => when(b) - when(a) || b.id - a.id),
+  };
+}
+
+// "2026-12-18 14:05" in the viewer's time zone; an unreadable value is shown as it came.
+export function formatWhen(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return String(v);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// The banner on the booking page, chosen by the branch status alone. The Khmer text is copied from
+// CLOSED_BODY in the backend's utils/showtimeBranch.js so the page and the API say the same thing.
+// ACTIVE, or no status at all (a server without branches.status), has no banner.
+export function branchClosedMessage(status) {
+  if (status === "TEMPORARILY_CLOSED")
+    return {
+      en: "This branch is temporarily closed. New bookings and new showtimes cannot be made here for now. Existing showtimes stay listed, and customers with a valid ticket can still attend under the usual conditions.",
+      km: "សាខានេះបានបិទបណ្ដោះអាសន្ន។ បច្ចុប្បន្ន មិនអាចធ្វើការកក់ថ្មី ឬបង្កើតការបញ្ចាំងថ្មីនៅសាខានេះបានទេ។ ការបញ្ចាំងដែលមានស្រាប់នៅតែបង្ហាញក្នុងបញ្ជី ហើយអតិថិជនដែលមានសំបុត្រត្រឹមត្រូវនៅតែអាចចូលទស្សនាបានតាមលក្ខខណ្ឌធម្មតា។",
+    };
+  if (status === "INACTIVE")
+    return { en: "This branch is not open for booking.", km: "សាខានេះមិនបើកសម្រាប់កក់ទេ" };
+  return null;
+}

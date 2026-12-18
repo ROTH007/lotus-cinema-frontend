@@ -23,6 +23,7 @@ import ScreenShape from "../Booking/ScreenShape";
 import SeatGrid from "../Booking/SeatGrid";
 import SelectedSeats from "../Booking/SelectedSeats";
 import { formatOf, dateParts, timeParts } from "../Booking/formatConfig";
+import { branchClosedMessage } from "./closureShared";
 
 const CATEGORIES = [
   { key: "POPCORN", en: "Popcorn", km: "ពោតលីង" },
@@ -304,8 +305,11 @@ function BookingScreen() {
   // the real rule is enforced by the server (POST /api/bookings -> 403).
   const cannotBook = !!user && user.role !== "CUSTOMER";
   // The server refuses it too (409 BRANCH_TEMP_CLOSED); this only explains it before the customer tries.
-  const branchClosed = data.showtime?.branch?.status === "TEMPORARILY_CLOSED";
+  const branch = data.showtime?.branch;
+  // A server without branches.status sends none: that reads as ACTIVE, not as closed.
+  const branchClosed = !!branch && ((branch.status || "ACTIVE") !== "ACTIVE" || branch.isActive === false);
   const blocked = cannotBook || branchClosed;
+  const closedMessage = branchClosedMessage(branch?.status); // wording by status alone; the rule above decides blocking
   const canPay = !busy && !blocked && !!selected.length && quoteFresh && !quoteError && !couponRejected;
 
   const applyCoupon = async () => {
@@ -505,13 +509,10 @@ function BookingScreen() {
         </div>
       )}
 
-      {branchClosed && (
+      {closedMessage && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
           <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            {t(
-              "This branch is temporarily closed. New bookings and new showtimes cannot be made here for now. Existing showtimes stay listed, and customers with a valid ticket can still attend under the usual conditions.",
-              "សាខានេះបានបិទបណ្ដោះអាសន្ន។ បច្ចុប្បន្ន មិនអាចធ្វើការកក់ថ្មី ឬបង្កើតការបញ្ចាំងថ្មីនៅសាខានេះបានទេ។ ការបញ្ចាំងដែលមានស្រាប់នៅតែបង្ហាញក្នុងបញ្ជី ហើយអតិថិជនដែលមានសំបុត្រត្រឹមត្រូវនៅតែអាចចូលទស្សនាបានតាមលក្ខខណ្ឌធម្មតា។"
-            )}
+            {t(closedMessage.en, closedMessage.km)}
           </p>
         </div>
       )}
