@@ -1,5 +1,12 @@
 // Pieces of the branch closure screens shared by Manager → Locations and Approvals.
 
+// Branch status wording and colours, shared by Manager → Locations and the Superadmin dashboard.
+export const STATUS_BADGE = {
+  ACTIVE: { cls: "bg-green-500/15 text-green-400", en: "Open", km: "បើក" },
+  TEMPORARILY_CLOSED: { cls: "bg-amber-500/15 text-amber-400", en: "Temporarily closed", km: "បិទបណ្ដោះអាសន្ន" },
+  INACTIVE: { cls: "bg-gray-700/50 text-gray-400", en: "Inactive", km: "មិនសកម្ម" },
+};
+
 export const ACTION_LABEL = {
   CLOSE_TEMP: { en: "Temporary closure", km: "បិទបណ្ដោះអាសន្ន" },
   REOPEN: { en: "Reopening", km: "បើកឡើងវិញ" },
@@ -51,4 +58,24 @@ export function branchClosedMessage(status) {
   if (status === "INACTIVE")
     return { en: "This branch is not open for booking.", km: "សាខានេះមិនបើកសម្រាប់កក់ទេ" };
   return null;
+}
+
+// Counts for the dashboard tiles and one row per branch, from the two lists the page already fetches.
+// A branch can be both temporarily closed and switched off, so those tiles can overlap.
+export function branchSummary(branches, requests) {
+  const waiting = new Map((requests || []).filter((r) => r.status === "PENDING").map((r) => [r.branchId, r]));
+  const rows = (branches || []).map((b) => ({
+    id: b.id,
+    name: b.name,
+    status: b.status || "ACTIVE", // a server without branches.status sends none
+    switchedOff: b.isActive === false,
+    waiting: waiting.get(b.id) || null,
+  }));
+  return {
+    rows,
+    open: rows.filter((r) => r.status === "ACTIVE" && !r.switchedOff).length,
+    temporarilyClosed: rows.filter((r) => r.status === "TEMPORARILY_CLOSED").length,
+    switchedOff: rows.filter((r) => r.switchedOff || r.status === "INACTIVE").length,
+    waiting: waiting.size,
+  };
 }

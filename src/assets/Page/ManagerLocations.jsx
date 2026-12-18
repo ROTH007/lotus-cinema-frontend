@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Loader2, Check, X, MapPin, Film, Phone, Clock } from "lucide-react";
 import { BranchesAPI, assetUrl } from "../../api/client";
 import { ACTION_LABEL, closureError } from "./closureShared";
+import StatusBadge from "./StatusBadge";
 import { Thumb, Switch, ImageField } from "./ManagerShared";
 import { inputCls, useImageField } from "./managerUtils";
 
@@ -138,21 +139,11 @@ function BranchForm({ t, initial, onCancel, onSaved }) {
 // A branch status changes only when a SUPERADMIN approves a request (backend routes/branchClosure.js).
 const REASON_MIN = 10;
 const REASON_MAX = 500;
-const STATUS_BADGE = {
-  ACTIVE: { cls: "bg-green-500/15 text-green-400", en: "Open", km: "បើក" },
-  TEMPORARILY_CLOSED: { cls: "bg-amber-500/15 text-amber-400", en: "Temporarily closed", km: "បិទបណ្ដោះអាសន្ន" },
-  INACTIVE: { cls: "bg-gray-700/50 text-gray-400", en: "Inactive", km: "មិនសកម្ម" },
-};
 // The one request a status allows. Anything else would only get 409 BRANCH_STATE.
 const NEXT_ACTION = {
   ACTIVE: { action: "CLOSE_TEMP", en: "Request temporary closure", km: "ស្នើសុំបិទបណ្ដោះអាសន្ន" },
   TEMPORARILY_CLOSED: { action: "REOPEN", en: "Request reopening", km: "ស្នើសុំបើកឡើងវិញ" },
 };
-function StatusBadge({ status, t }) {
-  const b = STATUS_BADGE[status] || STATUS_BADGE.INACTIVE;
-  return <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${b.cls}`}>{t(b.en, b.km)}</span>;
-}
-
 // Reason box + send, for one branch. Asks for confirmation first.
 function ClosureRequestBox({ t, branch, onSent, onError, onCancel }) {
   const step = NEXT_ACTION[branch.status];

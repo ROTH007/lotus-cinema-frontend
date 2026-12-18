@@ -1,11 +1,13 @@
-// SUPERADMIN only: branch closure requests waiting for a decision. The page gate is cosmetic;
+// SUPERADMIN only: read-only branch overview, closure requests waiting for a decision, and their history.
+// The page gate is cosmetic;
 // the real check is requireRoleFromDb on every closure route (a stale token role can still get 403).
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, ShieldAlert, History } from "lucide-react";
 import { BranchesAPI } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { ACTION_LABEL, closureError, splitRequests, formatWhen } from "./closureShared";
+import { ACTION_LABEL, closureError, splitRequests, formatWhen, branchSummary } from "./closureShared";
+import StatusBadge from "./StatusBadge";
 
 function ClosureApprovals({ t, requests, onDecided, onError }) {
   const [busy, setBusy] = useState(null);
@@ -90,24 +92,77 @@ function ClosureHistory({ t, requests }) {
   );
 }
 
+// Read-only oversight: counts and one row per branch. No edit, delete or switch controls here.
+function Overview({ t, branches, requests }) {
+  const sum = branchSummary(branches, requests);
+  const tiles = [
+    { key: "open", en: "Open", km: "បើក", n: sum.open, cls: "text-green-400" },
+    { key: "temp", en: "Temporarily closed", km: "បិទបណ្ដោះអាសន្ន", n: sum.temporarilyClosed, cls: "text-amber-400" },
+    { key: "off", en: "Switched off", km: "បានបិទ", n: sum.switchedOff, cls: "text-gray-300" },
+    { key: "wait", en: "Requests waiting", km: "សំណើរង់ចាំ", n: sum.waiting, cls: "text-amber-300" },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label={t("Summary", "សង្ខេប")}>
+        {tiles.map((x) => (
+          <div key={x.key} data-tile={x.key} className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+            <p className={`text-3xl font-bold ${x.cls}`}>{x.n}</p>
+            <p className="text-xs text-gray-400 mt-1">{t(x.en, x.km)}</p>
+          </div>
+        ))}
+      </div>
+      <section className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-5" aria-label={t("Branches", "សាខា")}>
+        <h3 className="font-bold">{t("Branches", "សាខា")} <span className="text-xs font-normal text-gray-500">({sum.rows.length})</span></h3>
+        {sum.rows.length === 0 ? (
+          <p className="text-xs text-gray-500 mt-3">{t("No branches.", "គ្មានសាខា។")}</p>
+        ) : (
+          <div className="overflow-x-auto mt-3">
+            <table className="w-full text-sm text-left">
+              <thead className="text-[11px] uppercase text-gray-500">
+                <tr>
+                  <th className="py-2 pr-3 font-semibold">{t("Branch", "សាខា")}</th>
+                  <th className="py-2 pr-3 font-semibold">{t("Status", "ស្ថានភាព")}</th>
+                  <th className="py-2 pr-3 font-semibold">{t("Switched off", "បានបិទ")}</th>
+                  <th className="py-2 font-semibold">{t("Request waiting", "សំណើរង់ចាំ")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sum.rows.map((r) => (
+                  <tr key={r.id} data-branch-row={r.id} className="border-t border-gray-800">
+                    <td className="py-2 pr-3 font-semibold">{r.name}</td>
+                    <td className="py-2 pr-3"><StatusBadge status={r.status} t={t} /></td>
+                    <td className="py-2 pr-3 text-gray-400">{r.switchedOff ? t("Yes", "បាទ/ចាស") : t("No", "ទេ")}</td>
+                    <td className="py-2 text-xs text-amber-400">
+                      {r.waiting ? t(ACTION_LABEL[r.waiting.action].en, ACTION_LABEL[r.waiting.action].km) : <span className="text-gray-600">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
 export default function Approvals() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [requests, setRequests] = useState(null);
+  const [branches, setBranches] = useState([]);
   const [msg, setMsg] = useState(null);
   const isSuper = user?.role === "SUPERADMIN";
 
-  // The list already joins branches (branchName), so /branches/all is not needed here.
-  const load = useCallback(
-    () =>
-      BranchesAPI.closureRequests()
-        .then((r) => setRequests(r.requests || []))
-        .catch((e) => {
-          setRequests([]);
-          setMsg({ ok: false, text: closureError(e, t) });
-        }),
-    [t]
-  );
+  // Two reads, each with its own failure: the requests list (already joined with branch names) and the branch list.
+  // A failure shows the server's own message and leaves the other half usable.
+  const load = useCallback(async () => {
+    const [reqs, brs] = await Promise.allSettled([BranchesAPI.closureRequests(), BranchesAPI.all()]);
+    setRequests(reqs.status === "fulfilled" ? reqs.value.requests || [] : []);
+    setBranches(brs.status === "fulfilled" ? brs.value.branches || [] : []);
+    const failed = [reqs, brs].find((x) => x.status === "rejected");
+    setMsg(failed ? { ok: false, text: closureError(failed.reason, t) } : null);
+  }, [t]);
   useEffect(() => {
     if (isSuper) load();
   }, [isSuper, load]);
@@ -121,7 +176,7 @@ export default function Approvals() {
 
   return (
     <div className="min-h-screen bg-[#08090D] text-white pt-28 pb-16 px-4 sm:px-6">
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div className="max-w-5xl mx-auto space-y-4">
         {msg && <p role="status" className={`text-xs ${msg.ok ? "text-green-400" : "text-red-400"}`}>{msg.text}</p>}
         {!requests ? (
           <div className="flex justify-center py-10">
@@ -129,16 +184,17 @@ export default function Approvals() {
           </div>
         ) : (
           <>
+            <Overview t={t} branches={branches} requests={requests} />
             <ClosureApprovals
               t={t}
               requests={requests}
               onError={async (e) => {
+                if (e.status === 409) await load(); // load() clears the notice, so set ours after it
                 setMsg({ ok: false, text: closureError(e, t) });
-                if (e.status === 409) await load();
               }}
               onDecided={async (text) => {
-                setMsg({ ok: true, text });
                 await load();
+                setMsg({ ok: true, text });
               }}
             />
             <ClosureHistory t={t} requests={requests} />

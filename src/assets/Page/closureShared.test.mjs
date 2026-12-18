@@ -1,7 +1,7 @@
 // Pure helpers behind the Approvals page. Run with: node --test src/assets/Page/closureShared.test.mjs
 import test from "node:test";
 import assert from "node:assert";
-import { splitRequests, formatWhen, branchClosedMessage } from "./closureShared.js";
+import { splitRequests, formatWhen, branchClosedMessage, branchSummary } from "./closureShared.js";
 
 const req = (id, status, decidedAt = null) => ({ id, status, decidedAt, decidedBy: status === "PENDING" ? null : 34, requestedBy: 29, branchName: "B", action: "REOPEN", reason: "r" });
 
@@ -36,4 +36,23 @@ test("booking banner wording follows the status alone", () => {
   assert.deepStrictEqual(branchClosedMessage("INACTIVE"), { en: "This branch is not open for booking.", km: "សាខានេះមិនបើកសម្រាប់កក់ទេ" });
   assert.notStrictEqual(branchClosedMessage("INACTIVE").km, branchClosedMessage("TEMPORARILY_CLOSED").km);
   for (const none of ["ACTIVE", undefined, null, ""]) assert.strictEqual(branchClosedMessage(none), null);
+});
+
+test("dashboard tiles and rows come from the branches and the waiting requests", () => {
+  const branches = [
+    { id: 2, name: "Aeon", status: "ACTIVE", isActive: true },
+    { id: 3, name: "Chip", status: "TEMPORARILY_CLOSED", isActive: true },
+    { id: 4, name: "Siem", status: "ACTIVE", isActive: false },
+    { id: 5, name: "Old server", isActive: true }, // no status field
+    { id: 6, name: "Both", status: "TEMPORARILY_CLOSED", isActive: false },
+  ];
+  const requests = [
+    { id: 9, branchId: 3, status: "PENDING", action: "REOPEN" },
+    { id: 8, branchId: 2, status: "APPROVED", action: "CLOSE_TEMP" },
+  ];
+  const s = branchSummary(branches, requests);
+  assert.deepStrictEqual([s.open, s.temporarilyClosed, s.switchedOff, s.waiting], [2, 2, 2, 1]);
+  assert.deepStrictEqual(s.rows.map((r) => [r.id, r.status, r.switchedOff, r.waiting?.id ?? null]),
+    [[2, "ACTIVE", false, null], [3, "TEMPORARILY_CLOSED", false, 9], [4, "ACTIVE", true, null], [5, "ACTIVE", false, null], [6, "TEMPORARILY_CLOSED", true, null]]);
+  assert.deepStrictEqual(branchSummary(undefined, undefined), { rows: [], open: 0, temporarilyClosed: 0, switchedOff: 0, waiting: 0 });
 });
