@@ -303,7 +303,10 @@ function BookingScreen() {
   // Only customers can book. This just explains it and disables the buttons;
   // the real rule is enforced by the server (POST /api/bookings -> 403).
   const cannotBook = !!user && user.role !== "CUSTOMER";
-  const canPay = !busy && !cannotBook && !!selected.length && quoteFresh && !quoteError && !couponRejected;
+  // The server refuses it too (409 BRANCH_TEMP_CLOSED); this only explains it before the customer tries.
+  const branchClosed = data.showtime?.branch?.status === "TEMPORARILY_CLOSED";
+  const blocked = cannotBook || branchClosed;
+  const canPay = !busy && !blocked && !!selected.length && quoteFresh && !quoteError && !couponRejected;
 
   const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
@@ -502,6 +505,17 @@ function BookingScreen() {
         </div>
       )}
 
+      {branchClosed && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+          <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {t(
+              "This branch is temporarily closed. New bookings and new showtimes cannot be made here for now. Existing showtimes stay listed, and customers with a valid ticket can still attend under the usual conditions.",
+              "សាខានេះបានបិទបណ្ដោះអាសន្ន។ បច្ចុប្បន្ន មិនអាចធ្វើការកក់ថ្មី ឬបង្កើតការបញ្ចាំងថ្មីនៅសាខានេះបានទេ។ ការបញ្ចាំងដែលមានស្រាប់នៅតែបង្ហាញក្នុងបញ្ជី ហើយអតិថិជនដែលមានសំបុត្រត្រឹមត្រូវនៅតែអាចចូលទស្សនាបានតាមលក្ខខណ្ឌធម្មតា។"
+            )}
+          </p>
+        </div>
+      )}
+
       <div className={`max-w-6xl mx-auto px-4 sm:px-6 grid ${COLS} gap-6 lg:gap-10`}>
         {/* ---------- left: poster, picked seats, total, buttons ---------- */}
         <aside className="order-2 lg:order-none">
@@ -537,7 +551,7 @@ function BookingScreen() {
                 <button
                   type="button"
                   onClick={goNext}
-                  disabled={!selected.length || cannotBook}
+                  disabled={!selected.length || blocked}
                   className="bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed py-2.5 rounded font-semibold text-sm uppercase tracking-wide transition"
                 >
                   {t("Next", "បន្ទាប់")}
@@ -862,7 +876,7 @@ function BookingScreen() {
             <button
               type="button"
               onClick={goNext}
-              disabled={!selected.length || cannotBook}
+              disabled={!selected.length || blocked}
               className="bg-red-600 disabled:opacity-40 px-6 py-2.5 rounded font-semibold text-xs uppercase"
             >
               {t("Next", "បន្ទាប់")}
