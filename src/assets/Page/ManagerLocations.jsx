@@ -196,7 +196,9 @@ function ClosureRequestBox({ t, branch, onSent, onError, onCancel }) {
   );
 }
 
-export default function ManagerLocations({ t }) {
+// `scoped`: a branch manager. Create, edit, switch and delete are head-manager only (the server refuses them);
+// they get only the closure request for their own branch.
+export default function ManagerLocations({ t, scoped = false }) {
   const [branches, setBranches] = useState(null);
   const [editing, setEditing] = useState(null); // null | {} (new) | branch
   const [busy, setBusy] = useState(null);
@@ -285,7 +287,7 @@ export default function ManagerLocations({ t }) {
               )}
             </p>
           </div>
-          {!editing && (
+          {!editing && !scoped && (
             <button type="button" onClick={() => { setMsg(null); setEditing({}); }} className="flex items-center gap-1.5 text-xs font-semibold bg-red-600 text-white hover:bg-red-700 px-4 py-2 rounded-lg">
               <Plus className="w-3.5 h-3.5" /> {t("Add branch", "បន្ថែមសាខា")}
             </button>
@@ -335,13 +337,17 @@ export default function ManagerLocations({ t }) {
                       {t(NEXT_ACTION[status].en, NEXT_ACTION[status].km)}
                     </button>
                   )}
-                  <Switch on={b.isActive} disabled={busy === b.id} onChange={() => toggle(b)} label={t(`Active: ${b.name}`, `សកម្ម៖ ${b.name}`)} />
-                  <button type="button" onClick={() => { setMsg(null); setEditing(b); }} aria-label={t(`Edit ${b.name}`, `កែ ${b.name}`)} className="p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white">
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button type="button" disabled={busy === b.id} onClick={() => remove(b)} aria-label={t(`Delete ${b.name}`, `លុប ${b.name}`)} className="p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white hover:bg-red-600 disabled:opacity-50">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {!scoped && <Switch on={b.isActive} disabled={busy === b.id} onChange={() => toggle(b)} label={t(`Active: ${b.name}`, `សកម្ម៖ ${b.name}`)} />}
+                  {!scoped && (
+                    <>
+                      <button type="button" onClick={() => { setMsg(null); setEditing(b); }} aria-label={t(`Edit ${b.name}`, `កែ ${b.name}`)} className="p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white">
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button type="button" disabled={busy === b.id} onClick={() => remove(b)} aria-label={t(`Delete ${b.name}`, `លុប ${b.name}`)} className="p-2 rounded-lg bg-gray-800 text-gray-300 hover:text-white hover:bg-red-600 disabled:opacity-50">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
                 </div>
                 {asking === b.id && NEXT_ACTION[status] && (
                   <ClosureRequestBox

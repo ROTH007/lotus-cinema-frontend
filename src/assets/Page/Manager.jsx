@@ -29,7 +29,8 @@ import ManagerCustomers from "./ManagerCustomers";
 import ManagerKiosks from "./ManagerKiosks";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
-import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI, BranchesAPI } from "../../api/client";
+import { ManagerAPI, MoviesAPI, ShowtimesAPI, ConcessionsAPI, BranchesAPI, AuthAPI } from "../../api/client";
+import { visibleTabs, branchLabel } from "./closureShared";
 import { hallsOf, freshRows } from "./branchHalls";
 import { saveError } from "./saveError";
 import ManagerShell from "./ManagerShell";
@@ -61,6 +62,30 @@ export default function Manager() {
     if (!user) navigate("/Login");
   }, [user]);
 
+  // The cinema this manager is limited to comes from the server (/auth/me), never from the token or local storage.
+  // null while loading or for a head manager; a failed read leaves every tab showing (the server still refuses).
+  const [cinemaId, setCinemaId] = useState(null);
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    if (!isManager) return undefined;
+    let live = true;
+    (async () => {
+      try {
+        const me = await AuthAPI.me();
+        if (!live || me.cinemaId == null) return;
+        const { branches } = await BranchesAPI.all(); // for a branch manager the server returns only their own branches
+        if (!live) return;
+        setCinemaId(me.cinemaId);
+        setLabel(branchLabel(me.cinemaId, branches));
+      } catch {
+        /* cosmetic only */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [isManager]);
+
   if (!user) return null;
   if (!isManager)
     return (
@@ -69,21 +94,25 @@ export default function Manager() {
       </div>
     );
 
+  const tabs = visibleTabs(TABS, cinemaId);
+  const shownTab = tabs.some((x) => x.key === tab) ? tab : "dashboard";
+  const scoped = cinemaId != null;
+
   return (
     <MotionConfig reducedMotion="user">
-      <ManagerShell tabs={TABS} tab={tab} setTab={setTab} user={user} t={t}>
-        {tab === "dashboard" && <ManagerDashboard t={t} />}
-        {tab === "movies" && <Movies t={t} />}
-        {tab === "banner" && <ManagerBanners t={t} />}
-        {tab === "popup" && <ManagerPopups t={t} />}
-        {tab === "offers" && <ManagerOffers t={t} />}
-        {tab === "locations" && <ManagerLocations t={t} />}
-        {tab === "showtimes" && <Showtimes t={t} />}
-        {tab === "food" && <Food t={t} />}
-        {tab === "bookings" && <Bookings t={t} />}
-        {tab === "customers" && <ManagerCustomers t={t} />}
-        {tab === "reports" && <Reports t={t} />}
-        {tab === "kiosks" && <ManagerKiosks />}
+      <ManagerShell tabs={tabs} tab={shownTab} setTab={setTab} user={user} t={t} branchLabel={label}>
+        {shownTab === "dashboard" && <ManagerDashboard t={t} />}
+        {shownTab === "movies" && <Movies t={t} />}
+        {shownTab === "banner" && <ManagerBanners t={t} />}
+        {shownTab === "popup" && <ManagerPopups t={t} />}
+        {shownTab === "offers" && <ManagerOffers t={t} />}
+        {shownTab === "locations" && <ManagerLocations t={t} scoped={scoped} />}
+        {shownTab === "showtimes" && <Showtimes t={t} />}
+        {shownTab === "food" && <Food t={t} />}
+        {shownTab === "bookings" && <Bookings t={t} />}
+        {shownTab === "customers" && <ManagerCustomers t={t} />}
+        {shownTab === "reports" && <Reports t={t} />}
+        {shownTab === "kiosks" && <ManagerKiosks />}
       </ManagerShell>
     </MotionConfig>
   );

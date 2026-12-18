@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ACTION_LABEL, closureError, splitRequests, formatWhen, branchSummary } from "./closureShared";
 import StatusBadge from "./StatusBadge";
+import ManagerAccess from "./ManagerAccess";
 
 function ClosureApprovals({ t, requests, onDecided, onError }) {
   const [busy, setBusy] = useState(null);
@@ -198,6 +199,7 @@ export default function Approvals() {
               }}
             />
             <ClosureHistory t={t} requests={requests} />
+            <ManagerAccess t={t} branches={branches} />
           </>
         )}
       </div>

@@ -79,3 +79,26 @@ export function branchSummary(branches, requests) {
     waiting: waiting.size,
   };
 }
+
+// Tabs a branch manager (a MANAGER limited to one cinema) does not get. Cosmetic: the server refuses these anyway.
+const HEAD_ONLY_TABS = new Set(["banner", "popup", "offers", "customers"]);
+export function visibleTabs(tabs, cinemaId) {
+  return cinemaId == null ? tabs : tabs.filter((x) => !HEAD_ONLY_TABS.has(x.key));
+}
+
+// The signed-in manager's branch names for the header. `branches` is what GET /branches/all returns to them,
+// which for a branch manager is only their own cinema's.
+export function branchLabel(cinemaId, branches) {
+  if (cinemaId == null) return "";
+  return (branches || []).filter((b) => b.cinemaId === cinemaId).map((b) => b.name).join(" · ");
+}
+
+// One entry per cinema, named after its branch(es), for the assignment screen.
+export function cinemaOptions(branches) {
+  const byCinema = new Map();
+  for (const b of branches || []) {
+    if (b.cinemaId == null) continue;
+    byCinema.set(b.cinemaId, [...(byCinema.get(b.cinemaId) || []), b.name]);
+  }
+  return [...byCinema].map(([id, names]) => ({ id, label: names.join(" · ") })).sort((a, b) => a.id - b.id);
+}

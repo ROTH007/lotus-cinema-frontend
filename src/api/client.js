@@ -142,6 +142,12 @@ export const BranchesAPI = {
   rejectClosure: (rid) => api(`/branch-closure-requests/${rid}/reject`, { method: "POST" }),
 };
 
+// Branch managers: which cinema each MANAGER is limited to (SUPERADMIN only). cinemaId null = head manager.
+export const UsersAPI = {
+  managers: () => api(`/users/managers`),
+  setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),
+};
+
 // Shared image upload (manager). Sends the file's raw bytes; the server checks
 // the type from the bytes (JPG/PNG/WebP only) and the size (1 MB max).
 export const ImagesAPI = {

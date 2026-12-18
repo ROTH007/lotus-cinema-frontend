@@ -1,7 +1,7 @@
 // Pure helpers behind the Approvals page. Run with: node --test src/assets/Page/closureShared.test.mjs
 import test from "node:test";
 import assert from "node:assert";
-import { splitRequests, formatWhen, branchClosedMessage, branchSummary } from "./closureShared.js";
+import { splitRequests, formatWhen, branchClosedMessage, branchSummary, visibleTabs, branchLabel, cinemaOptions } from "./closureShared.js";
 
 const req = (id, status, decidedAt = null) => ({ id, status, decidedAt, decidedBy: status === "PENDING" ? null : 34, requestedBy: 29, branchName: "B", action: "REOPEN", reason: "r" });
 
@@ -55,4 +55,20 @@ test("dashboard tiles and rows come from the branches and the waiting requests",
   assert.deepStrictEqual(s.rows.map((r) => [r.id, r.status, r.switchedOff, r.waiting?.id ?? null]),
     [[2, "ACTIVE", false, null], [3, "TEMPORARILY_CLOSED", false, 9], [4, "ACTIVE", true, null], [5, "ACTIVE", false, null], [6, "TEMPORARILY_CLOSED", true, null]]);
   assert.deepStrictEqual(branchSummary(undefined, undefined), { rows: [], open: 0, temporarilyClosed: 0, switchedOff: 0, waiting: 0 });
+});
+
+test("a branch manager loses the head-only tabs; a head manager keeps them all", () => {
+  const tabs = ["dashboard", "movies", "banner", "popup", "offers", "locations", "showtimes", "food", "bookings", "customers", "reports", "kiosks"].map((key) => ({ key }));
+  assert.deepStrictEqual(visibleTabs(tabs, 3).map((x) => x.key), ["dashboard", "movies", "locations", "showtimes", "food", "bookings", "reports", "kiosks"]);
+  assert.strictEqual(visibleTabs(tabs, null), tabs);
+  assert.strictEqual(visibleTabs(tabs, undefined), tabs);
+});
+
+test("header branch label and the cinema options for the assignment screen", () => {
+  const branches = [{ cinemaId: 1, name: "Aeon" }, { cinemaId: 3, name: "Siem Reap" }, { cinemaId: 3, name: "Siem Reap 2" }, { cinemaId: null, name: "No cinema" }];
+  assert.strictEqual(branchLabel(3, branches), "Siem Reap · Siem Reap 2");
+  assert.strictEqual(branchLabel(null, branches), "");
+  assert.strictEqual(branchLabel(9, branches), "");
+  assert.deepStrictEqual(cinemaOptions(branches), [{ id: 1, label: "Aeon" }, { id: 3, label: "Siem Reap · Siem Reap 2" }]);
+  assert.deepStrictEqual(cinemaOptions(undefined), []);
 });

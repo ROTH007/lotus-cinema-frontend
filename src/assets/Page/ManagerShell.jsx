@@ -53,7 +53,7 @@ function Links({ tabs, tab, onPick, compact, t, id }) {
   );
 }
 
-export default function ManagerShell({ tabs, tab, setTab, user, t, children }) {
+export default function ManagerShell({ tabs, tab, setTab, user, t, branchLabel, children }) {
   const [compact, setCompact] = useState(() => window.innerWidth < 1024); // tablets start as an icon rail
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState(null); // "bell" | "profile" | null
@@ -114,6 +114,11 @@ export default function ManagerShell({ tabs, tab, setTab, user, t, children }) {
           <Menu className="w-5 h-5" />
         </button>
         <Brand t={t} />
+        {branchLabel && (
+          <span title={branchLabel} className="max-w-[40vw] sm:max-w-[260px] truncate rounded-full border border-[#00D9FF]/40 bg-[#00D9FF]/10 px-3 py-1 text-xs text-[#00D9FF]">
+            {t("Branch", "សាខា")}: {branchLabel}
+          </span>
+        )}
 
         {menu && <div aria-hidden="true" onClick={() => setMenu(null)} className="fixed inset-0" />}
 
