@@ -29,6 +29,7 @@ export default function PosOrders({ t, onOpenReceipt }) {
     load();
   }, [load]);
 
+  // The table's wrapper is `relative` on purpose: its sr-only header cell is absolutely positioned and would otherwise stretch the page on a phone.
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
   const change = (set) => (e) => {
     set(e.target.value);
@@ -58,7 +59,7 @@ export default function PosOrders({ t, onOpenReceipt }) {
       ) : data.sales.length === 0 ? (
         <p className="py-14 text-center text-gray-400">{q || from || to ? t("No sales match.", "គ្មានការលក់ត្រូវនឹងការស្វែងរកទេ។") : t("No sales yet.", "មិនទាន់មានការលក់ទេ។")}</p>
       ) : (
-        <div className="overflow-x-auto mt-5">
+        <div className="relative overflow-x-auto mt-5">
           <table className="w-full text-[15px] text-left min-w-[560px]">
             <caption className="sr-only">{t("Sales, newest first", "ការលក់ ថ្មីបំផុតមុន")}</caption>
             <thead className="text-xs uppercase tracking-wide text-gray-400">
