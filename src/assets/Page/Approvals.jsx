@@ -12,43 +12,12 @@ import { SECTIONS } from "./superadminSections";
 import SuperadminShell, { ConfirmDialog } from "./SuperadminShell";
 import StatusBadge from "./StatusBadge";
 import ManagerAccess from "./ManagerAccess";
+import SuperadminOverview from "./SuperadminOverview";
 
 const PAGE_SIZE = 10;
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6";
 const emptyCls = "text-sm text-gray-400 py-10 text-center";
 const btn = "min-h-11 px-4 rounded-xl text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40";
-
-function Overview({ t, sum, pendingCount, onGo }) {
-  const tiles = [
-    { key: "total", en: "Total branches", km: "សាខាសរុប", n: sum.rows.length, cls: "text-white" },
-    { key: "active", en: "Active branches", km: "សាខាសកម្ម", n: sum.open, cls: "text-emerald-400" },
-    { key: "temp", en: "Temporarily closed", km: "បិទបណ្ដោះអាសន្ន", n: sum.temporarilyClosed, cls: "text-amber-400" },
-    { key: "inactive", en: "Inactive branches", km: "សាខាមិនសកម្ម", n: sum.switchedOff, cls: "text-gray-300" },
-    { key: "pending", en: "Pending approvals", km: "ការអនុម័តរង់ចាំ", n: pendingCount, cls: "text-red-400" },
-  ];
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 xl:grid-cols-5 gap-4" aria-label={t("Summary", "សង្ខេប")}>
-        {tiles.map((x) => (
-          <div key={x.key} data-tile={x.key} className={card}>
-            <p className={`text-[32px] font-bold leading-none ${x.cls}`}>{x.n}</p>
-            <p className="text-sm text-gray-400 mt-2">{t(x.en, x.km)}</p>
-          </div>
-        ))}
-      </div>
-      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-        <p className="text-[15px] text-gray-300">
-          {pendingCount === 0
-            ? t("No request is waiting for a decision.", "គ្មានសំណើរង់ចាំការសម្រេចទេ។")
-            : t(`${pendingCount} request(s) are waiting for your decision.`, `មានសំណើ ${pendingCount} រង់ចាំការសម្រេចរបស់អ្នក។`)}
-        </p>
-        <button type="button" onClick={() => onGo("approvals")} className={`${btn} bg-red-600 hover:bg-red-700 text-white`}>
-          {t("Review approvals", "ពិនិត្យការអនុម័ត")}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function Branches({ t, rows }) {
   return (
@@ -229,7 +198,6 @@ export default function Approvals() {
 
   const active = SECTIONS.find((s) => s.key === section);
   const sum = branchSummary(branches, requests || []);
-  const pendingCount = splitRequests(requests || []).pending.length;
 
   return (
     <SuperadminShell
@@ -249,7 +217,7 @@ export default function Approvals() {
       ) : !requests ? (
         <div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-red-500" aria-label={t("Loading", "កំពុងផ្ទុក")} /></div>
       ) : section === "overview" ? (
-        <Overview t={t} sum={sum} pendingCount={pendingCount} onGo={go} />
+        <SuperadminOverview t={t} sum={sum} requests={requests} branches={branches} onGo={go} />
       ) : section === "branches" ? (
         <Branches t={t} rows={sum.rows} />
       ) : section === "approvals" ? (
