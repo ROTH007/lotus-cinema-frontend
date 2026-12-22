@@ -3,13 +3,15 @@
 // The server prices every sale itself and the cart is kept here while you switch tabs.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Banknote, ClipboardList, Loader2, Lock, LogOut, Minus, Plus, Printer, Receipt, Search, ShoppingCart, Trash2, UserCircle, UtensilsCrossed, X } from "lucide-react";
+import { Ban, Banknote, ClipboardList, Loader2, Lock, LogOut, Minus, Plus, Printer, Receipt, Search, ShoppingCart, Trash2, UserCircle, UtensilsCrossed, X } from "lucide-react";
 import { PosAPI } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ConfirmDialog } from "./SuperadminShell";
 import PosOrders from "./PosOrders";
 import PosReceipts from "./PosReceipts";
+import PosVoids from "./PosVoids";
+import { cashierActions } from "./posVoidShared";
 import PosReceipt from "./PosReceipt";
 import {
   cartAdd, cartCount, cartSetQty, cartTotal, categoriesOf, categoryLabel, centsToInput, changeFor, filterItems, money, newTxnId,
@@ -20,6 +22,7 @@ const TABS = [
   { key: "sell", icon: ShoppingCart, en: "Sell", km: "លក់" },
   { key: "orders", icon: ClipboardList, en: "Orders", km: "ប្រវត្តិលក់" },
   { key: "receipts", icon: Receipt, en: "Receipts", km: "បង្កាន់ដៃ" },
+  { key: "voids", icon: Ban, en: "Voids", km: "លុប" },
 ];
 const focusCls = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500";
 
@@ -57,7 +60,7 @@ function Header({ t, isKhmer, toggleLanguage, menu, user, onLogout }) {
   );
 }
 
-function Tabs({ tab, onPick, t }) {
+function Tabs({ tab, onPick, t, badges = {} }) {
   return (
     <nav aria-label={t("Till sections", "ផ្នែកម៉ាស៊ីនលក់")} className="flex md:flex-col gap-2 p-2 md:p-3 md:w-[104px] md:flex-none bg-black md:border-r border-b md:border-b-0 border-white/10 overflow-x-auto">
       {TABS.map((x) => {
@@ -66,7 +69,9 @@ function Tabs({ tab, onPick, t }) {
         return (
           <button key={x.key} type="button" onClick={() => onPick(x.key)} aria-current={on ? "page" : undefined}
             className={`flex md:flex-col items-center justify-center gap-2 md:gap-1 min-h-12 md:min-h-[84px] flex-1 md:flex-none px-3 rounded-xl text-sm font-semibold ${focusCls} ${on ? "bg-red-600 text-white" : "text-gray-200 hover:bg-white/10"}`}>
-            <Icon className="w-6 h-6" aria-hidden="true" /> {t(x.en, x.km)}
+            <span className="relative"><Icon className="w-6 h-6" aria-hidden="true" />
+              {badges[x.key] > 0 && <span data-testid={`badge-${x.key}`} className="absolute -top-2 -right-3 min-w-5 h-5 px-1 rounded-full bg-emerald-500 text-black text-[11px] font-extrabold flex items-center justify-center">{badges[x.key]}<span className="sr-only"> {t("need action", "ត្រូវធ្វើសកម្មភាព")}</span></span>}
+            </span> {t(x.en, x.km)}
           </button>
         );
       })}
@@ -275,6 +280,21 @@ export default function Pos() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const isPos = user?.role === "POS_STAFF";
+  const [toRefund, setToRefund] = useState(0); // approved refunds this cashier still has to hand back: shown on the Voids tab
+  const refreshBadge = useCallback(async () => {
+    try {
+      const { requests } = await PosAPI.voidRequests({ status: "APPROVED", limit: 100 });
+      setToRefund(requests.filter((r) => cashierActions(r, user?.id).confirm).length);
+    } catch {
+      /* the badge is a hint; the Voids tab shows the real state and any error */
+    }
+  }, [user?.id]);
+  useEffect(() => {
+    if (!isPos) return undefined;
+    refreshBadge();
+    const id = setInterval(() => document.visibilityState === "visible" && refreshBadge(), 30000);
+    return () => clearInterval(id);
+  }, [isPos, refreshBadge]);
 
   const loadMenu = useCallback(async () => {
     setMenuError("");
@@ -343,7 +363,7 @@ export default function Pos() {
     <div className="min-h-screen bg-black text-white text-[15px]" lang={isKhmer ? "km" : "en"}>
       <Header t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} menu={menu} user={user} onLogout={logout} />
       <div className="flex flex-col md:flex-row min-h-[calc(100vh-4rem)]">
-        <Tabs tab={tab} onPick={(k) => go(k)} t={t} />
+        <Tabs tab={tab} onPick={(k) => go(k)} t={t} badges={{ voids: toRefund }} />
 
         {tab === "sell" ? (
           <div className="flex-1 min-w-0 flex">
@@ -373,9 +393,11 @@ export default function Pos() {
         ) : (
           <main className="flex-1 min-w-0 p-4 sm:p-6">
             {tab === "orders" ? (
-              <PosOrders t={t} onOpenReceipt={(id) => go("receipts", { receipt: id })} />
+              <PosOrders t={t} onOpenReceipt={(id) => go("receipts", { receipt: id })} onVoids={() => go("voids")} onChanged={refreshBadge} />
+            ) : tab === "voids" ? (
+              <PosVoids t={t} isKhmer={isKhmer} onChanged={refreshBadge} />
             ) : (
-              <PosReceipts t={t} isKhmer={isKhmer} selectedId={receiptId} onSelect={(id) => go("receipts", { receipt: id })} />
+              <PosReceipts t={t} isKhmer={isKhmer} selectedId={receiptId} onSelect={(id) => go("receipts", { receipt: id })} onVoids={() => go("voids")} onChanged={refreshBadge} />
             )}
           </main>
         )}

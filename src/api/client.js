@@ -144,6 +144,11 @@ export const BranchesAPI = {
 
 // Branch managers: which cinema each MANAGER is limited to (SUPERADMIN only). cinemaId null = head manager.
 // Staff till (routes/pos.js). The server prices every sale itself; a sale carries item ids, quantities and the cash given.
+const qs = (params) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+  return q ? `?${q}` : "";
+};
+
 export const PosAPI = {
   menu: () => api(`/pos/menu`),
   sell: (body) => api(`/pos/sales`, { method: "POST", body }),
@@ -152,6 +157,19 @@ export const PosAPI = {
     return api(`/pos/sales${qs ? "?" + qs : ""}`);
   },
   sale: (id) => api(`/pos/sales/${id}`),
+  report: (params = {}) => api(`/pos/reports/summary${qs(params)}`),
+  // Voids (routes/posVoid.js): the cashier asks and confirms the cash refund; a manager or Superadmin decides.
+  askVoid: (saleId, reason) => api(`/pos/sales/${saleId}/void-requests`, { method: "POST", body: { reason } }),
+  voidRequests: (params = {}) => api(`/pos/void-requests${qs(params)}`),
+  cancelVoid: (id) => api(`/pos/void-requests/${id}/cancel`, { method: "POST" }),
+  approveVoid: (id, note) => api(`/pos/void-requests/${id}/approve`, { method: "POST", body: note ? { note } : {} }),
+  rejectVoid: (id, note) => api(`/pos/void-requests/${id}/reject`, { method: "POST", body: { note } }),
+  revokeVoid: (id, note) => api(`/pos/void-requests/${id}/revoke`, { method: "POST", body: note ? { note } : {} }),
+  withdrawVoid: (id, note) => api(`/pos/void-requests/${id}/withdraw`, { method: "POST", body: { note } }),
+  reassignVoid: (id, body) => api(`/pos/void-requests/${id}/reassign`, { method: "POST", body }),
+  completeVoid: (id) => api(`/pos/void-requests/${id}/complete`, { method: "POST" }),
+  voidSlip: (id) => api(`/pos/voids/${id}`),
+  staff: (params = {}) => api(`/pos/staff${qs(params)}`),
 };
 
 export const UsersAPI = {

@@ -20,6 +20,7 @@ import {
   BadgePercent,
   MapPin,
   MonitorSmartphone,
+  Store,
 } from "lucide-react";
 import ManagerBanners from "./ManagerBanners";
 import ManagerPopups from "./ManagerPopups";
@@ -35,6 +36,7 @@ import { hallsOf, freshRows } from "./branchHalls";
 import { saveError } from "./saveError";
 import ManagerShell from "./ManagerShell";
 import ManagerDashboard from "./ManagerDashboard";
+import PosAdmin from "./PosAdmin";
 import { MotionConfig } from "framer-motion";
 
 const TABS = [
@@ -50,11 +52,12 @@ const TABS = [
   { key: "customers", icon: Users, en: "Customers", km: "អតិថិជន" },
   { key: "reports", icon: BarChart3, en: "Reports", km: "របាយការណ៍" },
   { key: "kiosks", icon: MonitorSmartphone, en: "Kiosks", km: "ម៉ាស៊ីនសេវាខ្លួនឯង" },
+  { key: "pos", icon: Store, en: "POS", km: "ម៉ាស៊ីនលក់" },
 ];
 
 export default function Manager() {
   const { user, isManager } = useAuth();
-  const { t } = useLanguage();
+  const { t, isKhmer } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState("dashboard");
 
@@ -113,6 +116,7 @@ export default function Manager() {
         {shownTab === "customers" && <ManagerCustomers t={t} />}
         {shownTab === "reports" && <Reports t={t} />}
         {shownTab === "kiosks" && <ManagerKiosks />}
+        {shownTab === "pos" && <PosAdmin t={t} isKhmer={isKhmer} />}
       </ManagerShell>
     </MotionConfig>
   );

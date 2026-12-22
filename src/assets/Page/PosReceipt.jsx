@@ -9,6 +9,7 @@ const PRINT_CSS = `
   body * { visibility: hidden !important; }
   .pos-receipt, .pos-receipt * { visibility: visible !important; }
   .pos-receipt { position: absolute; left: 0; top: 0; width: 72mm; box-shadow: none !important; border-radius: 0 !important; }
+  body[data-printing] .pos-receipt, body[data-printing] .pos-receipt * { visibility: hidden !important; } /* a void slip is printing */
 }`;
 
 export default function PosReceipt({ sale, t, isKhmer }) {
@@ -23,6 +24,7 @@ export default function PosReceipt({ sale, t, isKhmer }) {
           <p className="mt-1 font-semibold">{t("Receipt", "បង្កាន់ដៃ")} {sale.receiptNo}</p>
           <p>{formatShop(sale.createdAt)}</p>
           <p>{t("Cashier", "អ្នកគិតលុយ")}: {sale.cashier}</p>
+          {sale.void && <p className="mt-2 border border-black px-2 py-1 font-bold">{t("VOIDED", "បានលុប")} · {sale.void.voidReceiptNo}</p>}
         </header>
 
         <ul className="py-3 space-y-2 border-b border-dashed border-black/40">
