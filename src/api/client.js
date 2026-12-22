@@ -146,6 +146,9 @@ export const BranchesAPI = {
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),
+  staff: () => api(`/users/staff`),
+  create: (body) => api(`/users`, { method: "POST", body }),
+  setRole: (id, body) => api(`/users/${id}/role`, { method: "PUT", body }),
 };
 
 // Shared image upload (manager). Sends the file's raw bytes; the server checks

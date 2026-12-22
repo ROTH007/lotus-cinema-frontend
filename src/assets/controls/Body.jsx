@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { AuthProvider } from "../../context/AuthContext";
 import { ThemeProvider } from "../../context/ThemeContext";
@@ -26,6 +26,12 @@ import HideOnKiosk from "../../kiosk/HideOnKiosk";
 const KIOSK_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
 const KioskChrome = KIOSK_ENABLED ? HideOnKiosk : React.Fragment; // Navbar/Footer are hidden on /kiosk only when it is enabled
 
+// The Superadmin page has its own frame, so the customer navbar and footer step aside there.
+function CustomerChrome({ children }) {
+  const { pathname } = useLocation();
+  return pathname.startsWith("/approvals") ? null : children;
+}
+
 function Body() {
   return (
     <ThemeProvider>
@@ -33,7 +39,9 @@ function Body() {
         <LanguageProvider>
         <BrowserRouter>
           <KioskChrome>
-            <Navbar />
+            <CustomerChrome>
+              <Navbar />
+            </CustomerChrome>
           </KioskChrome>
 
           <Routes>
@@ -67,7 +75,9 @@ function Body() {
           </Routes>
 
           <KioskChrome>
-            <Footer />
+            <CustomerChrome>
+              <Footer />
+            </CustomerChrome>
           </KioskChrome>
         </BrowserRouter>
         </LanguageProvider>

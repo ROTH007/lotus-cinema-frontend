@@ -107,7 +107,7 @@ export default function Manager() {
         {shownTab === "popup" && <ManagerPopups t={t} />}
         {shownTab === "offers" && <ManagerOffers t={t} />}
         {shownTab === "locations" && <ManagerLocations t={t} scoped={scoped} />}
-        {shownTab === "showtimes" && <Showtimes t={t} />}
+        {shownTab === "showtimes" && <Showtimes t={t} scopeCinemaId={cinemaId} />}
         {shownTab === "food" && <Food t={t} />}
         {shownTab === "bookings" && <Bookings t={t} />}
         {shownTab === "customers" && <ManagerCustomers t={t} />}
@@ -377,10 +377,12 @@ function MovieForm({ t, movie, genres, onClose, onSaved }) {
 /* ---------- Showtimes ---------- */
 const SCREEN_TYPES = ["2D", "3D", "IMAX", "SCREENX", "4DX", "VIP"];
 
-function Showtimes({ t }) {
+function Showtimes({ t, scopeCinemaId }) {
   const [movies, setMovies] = useState([]);
   const [halls, setHalls] = useState([]);
-  const [branches, setBranches] = useState([]);
+  const [allBranches, setAllBranches] = useState([]);
+  // A branch manager sees only their cinema's branch; the public branch list is not limited by the server.
+  const branches = scopeCinemaId == null ? allBranches : allBranches.filter((b) => b.cinemaId === scopeCinemaId);
   const [branchId, setBranchId] = useState(""); // no default: the manager picks
   const [movieId, setMovieId] = useState("");
   const [date, setDate] = useState("");
@@ -398,12 +400,19 @@ function Showtimes({ t }) {
     });
     ShowtimesAPI.halls().then(setHalls);
     BranchesAPI.list()
-      .then((r) => setBranches(r.branches || []))
+      .then((r) => setAllBranches(r.branches || []))
       .catch((e) => setMsg(e.message));
   };
   useEffect(() => {
     load();
   }, []);
+
+  // One branch (a branch manager): pick it, so the form opens on its halls.
+  useEffect(() => {
+    if (branches.length !== 1 || branchId || !halls.length) return;
+    setBranchId(String(branches[0].id));
+    setRows(freshRows(hallsOf(halls, branches[0])));
+  }, [branches, branchId, halls]);
 
   const branchHalls = hallsOf(halls, branches.find((b) => b.id === Number(branchId)));
   const noHalls = !!branchId && !branchHalls.length;
@@ -506,7 +515,7 @@ function Showtimes({ t }) {
             id="showtime-branch"
             value={branchId}
             onChange={(e) => chooseBranch(e.target.value)}
-            disabled={busy}
+            disabled={busy || branches.length === 1}
             className="w-full bg-gray-800 rounded-lg p-2 text-sm mt-1"
           >
             <option value="" disabled>
