@@ -16,6 +16,7 @@ import Ticket from "../Page/Ticket";
 import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
 import Approvals from "../Page/Approvals";
+import Pos from "../Page/Pos";
 import SnackPage from "../Page/SnackPage";
 import OffersPage from "../Page/OffersPage";
 import LocationPage from "../Page/LocationPage";
@@ -26,10 +27,10 @@ import HideOnKiosk from "../../kiosk/HideOnKiosk";
 const KIOSK_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
 const KioskChrome = KIOSK_ENABLED ? HideOnKiosk : React.Fragment; // Navbar/Footer are hidden on /kiosk only when it is enabled
 
-// The Superadmin page has its own frame, so the customer navbar and footer step aside there.
+// The Superadmin page and the staff till have their own frames, so the customer navbar and footer step aside there.
 function CustomerChrome({ children }) {
   const { pathname } = useLocation();
-  return pathname.startsWith("/approvals") ? null : children;
+  return pathname.startsWith("/approvals") || pathname.startsWith("/pos") ? null : children;
 }
 
 function Body() {
@@ -68,6 +69,7 @@ function Body() {
             {/* Manager area */}
             <Route path="/manager" element={<Manager />} />
             <Route path="/approvals" element={<Approvals />} />
+            <Route path="/pos" element={<Pos />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
             <Route path="/Movie" element={<Navigate to="/" replace />} />

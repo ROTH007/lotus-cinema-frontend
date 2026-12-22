@@ -143,6 +143,17 @@ export const BranchesAPI = {
 };
 
 // Branch managers: which cinema each MANAGER is limited to (SUPERADMIN only). cinemaId null = head manager.
+// Staff till (routes/pos.js). The server prices every sale itself; a sale carries item ids, quantities and the cash given.
+export const PosAPI = {
+  menu: () => api(`/pos/menu`),
+  sell: (body) => api(`/pos/sales`, { method: "POST", body }),
+  sales: (params = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+    return api(`/pos/sales${qs ? "?" + qs : ""}`);
+  },
+  sale: (id) => api(`/pos/sales/${id}`),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),

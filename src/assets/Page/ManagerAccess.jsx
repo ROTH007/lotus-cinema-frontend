@@ -3,11 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
 import { UsersAPI } from "../../api/client";
-import { closureError, cinemaOptions } from "./closureShared";
+import { closureError, cinemaOptions, takesCinema, cinemaIdFor, assignmentReady } from "./closureShared";
+
+// Temporary home for till accounts, until the HR Portal exists.
+const roleLabel = (r, t) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន") })[r] || r;
 import { ConfirmDialog } from "./SuperadminShell";
 
-const ROLE_OPTIONS = ["MANAGER", "TICKET_STAFF", "CUSTOMER"];
-const CREATE_ROLES = ["MANAGER", "TICKET_STAFF"];
+const ROLE_OPTIONS = ["MANAGER", "TICKET_STAFF", "POS_STAFF", "CUSTOMER"];
+const CREATE_ROLES = ["MANAGER", "TICKET_STAFF", "POS_STAFF"];
 const ALL = ""; // select value for "all cinemas" (head manager)
 const fieldCls = "w-full min-h-11 rounded-xl bg-[#0B0E17] border border-white/15 px-3 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-50";
 const btn = "min-h-11 px-4 rounded-xl text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40 disabled:cursor-not-allowed";
@@ -35,20 +38,23 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
 
   const options = cinemaOptions(branches);
   const labelOf = (id) => options.find((o) => o.id === id)?.label || `#${id}`;
-  const roleName = (r) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), CUSTOMER: t("Customer", "អតិថិជន"), SUPERADMIN: t("Superadmin", "សុបើរអេដមីន") })[r] || r;
+  const roleName = (r) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន"), SUPERADMIN: t("Superadmin", "សុបើរអេដមីន") })[r] || r;
   const current = (u) => ({ role: u.role, cinema: u.cinemaId == null ? ALL : String(u.cinemaId) });
   const valueOf = (u) => draft[u.id] || current(u);
   const changed = (u) => {
     const v = valueOf(u);
     const c = current(u);
-    return v.role !== c.role || (v.role === "MANAGER" && v.cinema !== c.cinema);
+    return v.role !== c.role || (takesCinema(v.role) && v.cinema !== c.cinema);
   };
+  const ready = (u) => assignmentReady(valueOf(u).role, valueOf(u).cinema); // a till needs a cinema
 
   const askSave = (u) => {
     const v = valueOf(u);
-    const cinemaId = v.role === "MANAGER" && v.cinema !== ALL ? Number(v.cinema) : null;
+    const cinemaId = cinemaIdFor(v.role, v.cinema);
     const body =
-      v.role !== "MANAGER"
+      v.role === "POS_STAFF"
+        ? t(`${u.username} will sell at the till of ${labelOf(cinemaId)} only, from their next request.`, `${u.username} នឹងលក់នៅម៉ាស៊ីនលក់របស់ ${labelOf(cinemaId)} ប៉ុណ្ណោះ ចាប់ពីសំណើបន្ទាប់។`)
+        : v.role !== "MANAGER"
         ? t(`${u.username} will become ${roleName(v.role)}. Any cinema limit is removed.`, `${u.username} នឹងក្លាយជា ${roleName(v.role)}។ ការកំណត់រោងភាពយន្តត្រូវលុបចោល។`)
         : cinemaId === null
           ? t(`${u.username} will be a manager of all cinemas.`, `${u.username} នឹងជាអ្នកគ្រប់គ្រងគ្រប់រោង។`)
@@ -57,7 +63,7 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
       title: t("Change this account?", "ផ្លាស់ប្ដូរគណនីនេះ?"),
       body,
       confirmLabel: t("Save change", "រក្សាទុក"),
-      danger: v.role !== "MANAGER" || cinemaId === null,
+      danger: v.role === "MANAGER" ? cinemaId === null : v.role !== "POS_STAFF",
       run: async () => {
         await UsersAPI.setRole(u.id, { role: v.role, cinemaId });
         setDraft((d) => {
@@ -136,7 +142,7 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
                           aria-label={t(`Role for ${u.username}`, `តួនាទីសម្រាប់ ${u.username}`)}
                           value={v.role}
                           disabled={self || busy}
-                          onChange={(e) => setDraft((d) => ({ ...d, [u.id]: { role: e.target.value, cinema: e.target.value === "MANAGER" ? v.cinema : ALL } }))}
+                          onChange={(e) => setDraft((d) => ({ ...d, [u.id]: { role: e.target.value, cinema: takesCinema(e.target.value) ? v.cinema : ALL } }))}
                           className={`${fieldCls} max-w-[220px]`}
                         >
                           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
@@ -144,24 +150,24 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
                       )}
                     </td>
                     <td className="py-3 pr-3">
-                      {locked || v.role !== "MANAGER" ? (
+                      {locked || !takesCinema(v.role) ? (
                         <span className="text-sm text-gray-500">—</span>
                       ) : (
                         <select
                           aria-label={t(`Cinema for ${u.username}`, `រោងភាពយន្តសម្រាប់ ${u.username}`)}
                           value={v.cinema}
                           disabled={self || busy}
-                          onChange={(e) => setDraft((d) => ({ ...d, [u.id]: { role: "MANAGER", cinema: e.target.value } }))}
+                          onChange={(e) => setDraft((d) => ({ ...d, [u.id]: { role: v.role, cinema: e.target.value } }))}
                           className={`${fieldCls} max-w-[260px]`}
                         >
-                          <option value={ALL}>{t("All cinemas (head manager)", "គ្រប់រោង (អ្នកគ្រប់គ្រងទូទៅ)")}</option>
+                          {v.role === "MANAGER" ? <option value={ALL}>{t("All cinemas (head manager)", "គ្រប់រោង (អ្នកគ្រប់គ្រងទូទៅ)")}</option> : <option value={ALL} disabled>{t("Choose a cinema", "ជ្រើសរើសរោង")}</option>}
                           {options.map((o) => <option key={o.id} value={String(o.id)}>{o.label}</option>)}
                         </select>
                       )}
                     </td>
                     <td className="py-3 text-right">
                       {!locked && !self && (
-                        <button type="button" disabled={!changed(u) || busy} onClick={() => askSave(u)} className={`${btn} bg-white text-[#07080C] hover:bg-gray-200`}>
+                        <button type="button" disabled={!changed(u) || !ready(u) || busy} onClick={() => askSave(u)} className={`${btn} bg-white text-[#07080C] hover:bg-gray-200`}>
                           {t("Save", "រក្សាទុក")}
                         </button>
                       )}
@@ -213,11 +219,11 @@ function AddAccount({ t, options, onClose, onCreated }) {
     e.preventDefault();
     if (form.password.length < 8) return setErr(t("Password must be at least 8 characters.", "ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ។"));
     if (!form.username.trim() || !form.email.trim()) return setErr(t("Username and email are required.", "ត្រូវបញ្ចូលឈ្មោះអ្នកប្រើ និងអ៊ីមែល។"));
-    if (form.role === "MANAGER" && !form.cinema) return setErr(t("Choose a cinema, or All cinemas for a head manager.", "ជ្រើសរើសរោងភាពយន្ត ឬ គ្រប់រោងសម្រាប់អ្នកគ្រប់គ្រងទូទៅ។"));
+    if (takesCinema(form.role) && !form.cinema)
+      return setErr(form.role === "POS_STAFF" ? t("Choose the cinema this till belongs to.", "ជ្រើសរើសរោងដែលម៉ាស៊ីនលក់នេះជាកម្មសិទ្ធិ។") : t("Choose a cinema, or All cinemas for a head manager.", "ជ្រើសរើសរោងភាពយន្ត ឬ គ្រប់រោងសម្រាប់អ្នកគ្រប់គ្រងទូទៅ។"));
     setBusy(true);
     setErr("");
     try {
-      const isManager = form.role === "MANAGER";
       await UsersAPI.create({
         username: form.username.trim(),
         email: form.email.trim(),
@@ -225,7 +231,7 @@ function AddAccount({ t, options, onClose, onCreated }) {
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
         role: form.role,
-        cinemaId: isManager && form.cinema !== "all" ? Number(form.cinema) : null, // "all" = head manager
+        cinemaId: cinemaIdFor(form.role, form.cinema), // "all" = head manager (null)
       });
       await onCreated(form.username.trim());
     } catch (x) {
@@ -247,14 +253,14 @@ function AddAccount({ t, options, onClose, onCreated }) {
           <label className="block text-sm sm:col-span-2">{t("Password (8+ characters)", "ពាក្យសម្ងាត់ (៨ តួ+)")}<input type="password" className={`${fieldCls} mt-1`} value={form.password} onChange={set("password")} required minLength={8} autoComplete="new-password" /></label>
           <label className="block text-sm">{t("Role", "តួនាទី")}
             <select className={`${fieldCls} mt-1`} value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value, cinema: null }))}>
-              {CREATE_ROLES.map((r) => <option key={r} value={r}>{r === "MANAGER" ? t("Manager", "អ្នកគ្រប់គ្រង") : t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ")}</option>)}
+              {CREATE_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r, t)}</option>)}
             </select>
           </label>
-          {form.role === "MANAGER" && (
+          {takesCinema(form.role) && (
             <label className="block text-sm">{t("Cinema", "រោងភាពយន្ត")}
               <select className={`${fieldCls} mt-1`} value={form.cinema ?? ""} onChange={set("cinema")}>
                 <option value="" disabled>{t("Choose a cinema", "ជ្រើសរើសរោង")}</option>
-                <option value="all">{t("All cinemas (head manager)", "គ្រប់រោង (អ្នកគ្រប់គ្រងទូទៅ)")}</option>
+                {form.role === "MANAGER" && <option value="all">{t("All cinemas (head manager)", "គ្រប់រោង (អ្នកគ្រប់គ្រងទូទៅ)")}</option>}
                 {options.map((o) => <option key={o.id} value={String(o.id)}>{o.label}</option>)}
               </select>
             </label>

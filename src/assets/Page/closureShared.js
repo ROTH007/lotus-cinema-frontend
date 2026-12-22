@@ -80,6 +80,12 @@ export function branchSummary(branches, requests) {
   };
 }
 
+// The assignment screen: a MANAGER may have no cinema (head manager); a POS_STAFF (the till) must have one.
+// `value` is what the cinema picker holds: "" or "all" for none, otherwise a cinema id as text.
+export const takesCinema = (role) => role === "MANAGER" || role === "POS_STAFF";
+export const cinemaIdFor = (role, value) => (!takesCinema(role) || value == null || value === "" || value === "all" ? null : Number(value));
+export const assignmentReady = (role, value) => role !== "POS_STAFF" || (value != null && value !== "" && value !== "all");
+
 // Tabs a branch manager (a MANAGER limited to one cinema) does not get. Cosmetic: the server refuses these anyway.
 const HEAD_ONLY_TABS = new Set(["banner", "popup", "offers", "customers"]);
 export function visibleTabs(tabs, cinemaId) {

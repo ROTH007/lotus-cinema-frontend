@@ -4,6 +4,7 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import GoogleSignIn from "./GoogleSignIn";
+import { homePath } from "./posShared";
 
 function Login() {
   const { t } = useLanguage();
@@ -32,7 +33,7 @@ function Login() {
           password: form.password,
         });
       }
-      navigate(user.role === "MANAGER" ? "/manager" : "/");
+      navigate(homePath(user.role));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -45,7 +46,7 @@ function Login() {
     setBusy(true);
     try {
       const user = await loginWithGoogle(credential);
-      navigate(user.role === "MANAGER" ? "/manager" : "/");
+      navigate(homePath(user.role));
     } catch (err) {
       setError(err.message || t("Google sign-in failed. Please try again.", "ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។"));
     } finally {
