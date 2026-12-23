@@ -1,7 +1,7 @@
 // Replace a password: the only screen a temporary-password session can use, and open to anyone signed in.
 // Dark theme, English and Khmer. The server checks everything; this explains what it will accept.
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, KeyRound, Loader2, LogOut } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
@@ -40,6 +40,8 @@ export default function ChangePassword() {
       setBusy(false);
     }
   };
+
+  if (!user) return <Navigate to="/Login" replace />; // nobody signed in: there is nothing to change
 
   return (
     <main className="min-h-[100dvh] flex items-center justify-center bg-[#07080C] text-white px-4 py-10">
