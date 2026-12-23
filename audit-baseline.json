@@ -6,16 +6,6 @@
       "severity": "critical",
       "firstRecorded": "2026-12-23"
     },
-    "GHSA-28wg-ghj8-5hjv": {
-      "package": "nanoid",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-2v37-7h3g-55p8": {
-      "package": "nanoid",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
     "GHSA-343g-5v7x-x325": {
       "package": "tar",
       "severity": "high",
@@ -26,23 +16,8 @@
       "severity": "high",
       "firstRecorded": "2026-12-23"
     },
-    "GHSA-3v7f-55p6-f55p": {
-      "package": "picomatch",
-      "severity": "moderate",
-      "firstRecorded": "2026-12-23"
-    },
     "GHSA-5qxq-cgm8-6j7r": {
       "package": "tar",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-68fv-2mgg-jv7q": {
-      "package": "source-map-js",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-6g55-p6wh-862q": {
-      "package": "postcss",
       "severity": "high",
       "firstRecorded": "2026-12-23"
     },
@@ -81,19 +56,9 @@
       "severity": "high",
       "firstRecorded": "2026-12-23"
     },
-    "GHSA-c2c7-rcm5-vvqj": {
-      "package": "picomatch",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
     "GHSA-ffhw-4r4q-5cwv": {
       "package": "tar",
       "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-fxqj-rqcc-2cmp": {
-      "package": "postcss",
-      "severity": "moderate",
       "firstRecorded": "2026-12-23"
     },
     "GHSA-gvrf-jx37-rjv5": {
@@ -121,11 +86,6 @@
       "severity": "high",
       "firstRecorded": "2026-12-23"
     },
-    "GHSA-mw96-cpmx-2vgc": {
-      "package": "rollup",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
     "GHSA-p96f-8xj2-g85p": {
       "package": "tar",
       "severity": "moderate",
@@ -143,16 +103,6 @@
     },
     "GHSA-qv2w-fc3h-pm27": {
       "package": "tar",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-qx2v-qp2m-jg93": {
-      "package": "postcss",
-      "severity": "moderate",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-r28c-9q8g-f849": {
-      "package": "postcss",
       "severity": "high",
       "firstRecorded": "2026-12-23"
     },
@@ -183,11 +133,6 @@
     },
     "GHSA-xm6h-2993-3ch9": {
       "package": "tar",
-      "severity": "high",
-      "firstRecorded": "2026-12-23"
-    },
-    "GHSA-xwg4-73v4-xw9w": {
-      "package": "nanoid",
       "severity": "high",
       "firstRecorded": "2026-12-23"
     }
