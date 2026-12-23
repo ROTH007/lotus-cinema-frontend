@@ -1,6 +1,8 @@
 // Pure helpers for the staff till (/pos): money, the cart, cash and change, error wording, and receipt time.
 // Everything here is whole cents. The server prices every sale again from its own catalogue; these numbers are only for display.
 
+import { SIZE_LABELS } from "../Snacks/snackConfig.js";
+
 export const MAX_QTY = 99;
 export const MAX_CASH_CENTS = 100_000_000; // matches the server's typo guard
 
@@ -44,8 +46,17 @@ export function newTxnId() {
   });
 }
 
-// "Soda" + "Large" -> "Soda (Large)"; a name that already says its size ("Popcorn (Small)") is left alone.
-export const itemLabel = (name, size) => (size && !String(name).toLowerCase().includes(String(size).toLowerCase()) ? `${name} (${size})` : name);
+// "Soda" + "LARGE" -> "Soda (Large)", or "ទឹកផ្អែម (ធំ)" for a Khmer name. A name that already carries its size or ends in a bracket
+// ("Popcorn (Small)", "Coca-Cola (Regular)", "ពោតលីង (តូច)") is left alone. Display only: the product record keeps SMALL / MEDIUM / LARGE.
+export function itemLabel(name, size, khmer = false) {
+  const raw = String(size || "").trim();
+  if (!raw) return name;
+  const word = SIZE_LABELS[raw.toUpperCase()];
+  const low = String(name).toLowerCase();
+  if (word ? low.includes(word.en.toLowerCase()) || low.includes(word.km) : low.includes(raw.toLowerCase())) return name;
+  if (/\([^)]*\)\s*$/.test(name)) return name;
+  return `${name} (${word ? (khmer ? word.km : word.en) : raw})`;
+}
 
 /* ---------------- cash ---------------- */
 

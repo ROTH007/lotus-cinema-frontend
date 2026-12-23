@@ -9,10 +9,9 @@ export default function PosReceipt({ sale, t, isKhmer }) {
     <>
       <PaperStyle />
       <article className="lp pos-receipt" lang={isKhmer ? "km" : "en"} aria-label={t(`Receipt ${sale.receiptNo}`, `បង្កាន់ដៃ ${sale.receiptNo}`)}>
-        <PaperHead branchName={sale.branchName} />
+        <PaperHead branchName={sale.branchName} number={sale.receiptNo} />
         <Rule />
         <Meta rows={[
-          [t("Receipt", "បង្កាន់ដៃ"), sale.receiptNo, null, true],
           [t("Date", "កាលបរិច្ឆេទ"), formatShop(sale.createdAt)],
           [t("Cashier", "អ្នកគិតលុយ"), sale.cashier],
         ]} />
@@ -23,10 +22,10 @@ export default function PosReceipt({ sale, t, isKhmer }) {
         <Sum label={t("Cash received", "ប្រាក់ទទួល")} value={money(sale.tenderedCents)} />
         <Sum kind="change" label={t("Change", "ប្រាក់អាប់")} value={money(sale.changeCents)} />
         <Rule />
-        <footer className="lp-foot">
+        <div className="lp-foot"> {/* not <footer>: the site print sheet hides every footer element */}
           <p className="small lp-k">{t("Paid in cash (USD)", "បង់ជាសាច់ប្រាក់ (USD)")}</p>
           <p className="thanks">{t("Thank you!", "សូមអរគុណ!")}</p>
-        </footer>
+        </div>
       </article>
     </>
   );

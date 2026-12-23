@@ -98,6 +98,15 @@ test("item label adds the size once", () => {
   assert.equal(itemLabel("Soda", ""), "Soda");
 });
 
+test("item label: size words follow the shown language; a name that already says its size is left alone", () => {
+  assert.equal(itemLabel("Iced Coffee", "MEDIUM"), "Iced Coffee (Medium)");
+  assert.equal(itemLabel("កាហ្វេទឹកកក", "MEDIUM", true), "កាហ្វេទឹកកក (មធ្យម)");
+  assert.equal(itemLabel("ពោតលីងអំបិល (តូច)", "SMALL", true), "ពោតលីងអំបិល (តូច)");
+  assert.equal(itemLabel("Coca-Cola (Regular)", "MEDIUM"), "Coca-Cola (Regular)");
+  assert.equal(itemLabel("កូកា កូឡា (ធម្មតា)", "MEDIUM", true), "កូកា កូឡា (ធម្មតា)");
+  assert.equal(itemLabel("Combo", "XL"), "Combo (XL)"); // a size the app has no word for is shown as stored
+});
+
 test("categories: the design's order first, unknown ones after; labels in both languages", () => {
   const items = [{ category: "SNACK" }, { category: "ZZZ" }, { category: "POPCORN" }, { category: "COMBO" }, { category: "DRINK" }, { category: "AAA" }];
   assert.deepEqual(categoriesOf(items), ["POPCORN", "DRINK", "COMBO", "SNACK", "AAA", "ZZZ"]);

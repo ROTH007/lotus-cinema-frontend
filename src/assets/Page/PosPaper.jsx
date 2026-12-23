@@ -55,7 +55,10 @@ const CSS = `
 .lp-foot .thanks { margin-top: 4px; font-size: 15px; font-weight: 800; }
 .lp-sign { margin-top: 28px; display: grid; gap: 26px; }
 .lp-sign p { margin: 0; padding-top: 4px; border-top: 1px solid #000; text-align: center; font-size: 10px; letter-spacing: .06em; }
-@page { size: 80mm auto; margin: 4mm; }
+/* The site print sheet (index.css) sets every page to A4 with 14 mm margins, and browsers ignore "80mm auto".
+   A named page with size auto lets the chosen printer's own paper (the 80 mm roll) decide, with a 4 mm margin. */
+.pos-receipt, .pos-void-slip { page: lotus-paper; }
+@page lotus-paper { size: auto; margin: 4mm; }
 @media print {
   /* Everything but the sheet is hidden (so it still works where :has() is missing), and where :has() exists it is also taken out of the layout:
      otherwise the hidden page keeps its height and a blank second sheet comes out of the printer. */
@@ -82,12 +85,12 @@ export const PaperStyle = () => <style>{CSS}</style>;
 // Logo, branch and (for the slip) a boxed title and the void number. The logo is the existing Lotus Cinema mark, inked black for white paper.
 export function PaperHead({ branchName, title, number }) {
   return (
-    <header className="lp-head">
+    <div className="lp-head">
       <img className="lp-logo" src="/videos/logo-receipt.png" alt="Lotus Cinema" />
       {branchName && <p className="lp-branch">{branchName}</p>}
       {title && <p className="lp-title lp-k">{title}</p>}
       {number && <p className="lp-ref">{number}</p>}
-    </header>
+    </div>
   );
 }
 
@@ -113,13 +116,16 @@ export function PaperItems({ items, t, isKhmer }) {
     <>
       <div className="lp-cols"><span>{t("Qty", "ចំនួន")}</span><span>{t("Item", "មុខទំនិញ")}</span><span>{t("Amount", "ទឹកប្រាក់")}</span></div>
       <ul className="lp-items">
-        {items.map((i) => (
+        {items.map((i) => {
+          const km = isKhmer && i.nameKm; // the size word follows the language of the name that is shown
+          return (
           <li key={i.itemId} className="lp-item">
             <span className="qty">{i.quantity}×</span>
-            <span className="nm">{itemLabel(isKhmer && i.nameKm ? i.nameKm : i.name, i.size)}<small>@ {money(i.unitCents)}</small></span>
+            <span className="nm">{itemLabel(km ? i.nameKm : i.name, i.size, !!km)}<small>@ {money(i.unitCents)}</small></span>
             <span className="amt">{money(i.lineCents)}</span>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </>
   );
