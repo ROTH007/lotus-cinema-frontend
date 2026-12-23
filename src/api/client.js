@@ -213,6 +213,12 @@ export const PosAPI = {
   staff: (params = {}) => api(`/pos/staff${qs(params)}`),
 };
 
+// Operational status (Superadmin; till activity also for managers of their own cinema). Process-local figures: see the response's `scope`.
+export const OpsAPI = {
+  summary: () => api(`/ops/summary`),
+  tills: () => api(`/ops/tills`),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),

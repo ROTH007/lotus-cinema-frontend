@@ -5,6 +5,7 @@ import { Loader2, MonitorSmartphone, Plus, Search, Copy, Check, X } from "lucide
 import { BranchesAPI, KioskManagerAPI } from "../../api/client";
 import { useLanguage } from "../../context/LanguageContext";
 import { inputCls } from "./managerUtils";
+import { kioskState, age } from "./systemStatusShared";
 import { STATUSES, REASON_MAX, filterDevices, deviceBranch, branchFilterOptions, cinemaChoices, actionsFor, reasonOk, lockedUntilIso, errorText } from "./kioskDevices";
 
 const field = `${inputCls} focus:!border-[#00D9FF]`;
@@ -345,7 +346,7 @@ export default function ManagerKiosks() {
         <table className="block w-full text-sm lg:table">
           <thead className="hidden text-xs text-gray-500 lg:table-header-group">
             <tr className="border-b border-gray-800 text-left">
-              {[t("Name", "ឈ្មោះ"), t("Branch", "សាខា"), t("Status", "ស្ថានភាព"), t("Lock", "សោ"), t("Last seen", "ឃើញចុងក្រោយ"), t("Actions", "សកម្មភាព")].map((h) => (
+              {[t("Name", "ឈ្មោះ"), t("Branch", "សាខា"), t("Status", "ស្ថានភាព"), t("Connection", "ការតភ្ជាប់"), t("Lock", "សោ"), t("Last seen", "ឃើញចុងក្រោយ"), t("Actions", "សកម្មភាព")].map((h) => (
                 <th key={h} className="py-2 pr-3 font-medium">
                   {h}
                 </th>
@@ -367,11 +368,20 @@ export default function ManagerKiosks() {
                   <Cell label={t("Status", "ស្ថានភាព")}>
                     <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${status?.cls || ""}`}>{status ? t(status.en, status.km) : d.status}</span>
                   </Cell>
+                  <Cell label={t("Connection", "ការតភ្ជាប់")}>
+                    {d.state ? (
+                      <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${kioskState(d.state).cls}`} title={t(...kioskState(d.state).hint)}>
+                        {t(kioskState(d.state).en, kioskState(d.state).km)}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </Cell>
                   <Cell label={t("Lock", "សោ")}>
                     {d.locked ? <span className="text-red-400">{t(`Locked until ${when(d.locked_until)}`, `ជាប់សោរហូតដល់ ${when(d.locked_until)}`)}</span> : <span className="text-gray-500">{t("Not locked", "មិនជាប់សោ")}</span>}
                   </Cell>
                   <Cell label={t("Last seen", "ឃើញចុងក្រោយ")} className="text-gray-400">
-                    {d.last_seen_at ? when(d.last_seen_at) : t("Never", "មិនទាន់")}
+                    {d.last_seen_at ? `${when(d.last_seen_at)} · ${age(d.lastContactSeconds, t)}` : t("Never", "មិនទាន់")}
                   </Cell>
                   <td className="block pt-2 lg:table-cell lg:py-3 lg:align-top">
                     <div className="flex flex-wrap gap-1.5">

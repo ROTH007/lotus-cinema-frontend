@@ -14,6 +14,7 @@ import StatusBadge from "./StatusBadge";
 import ManagerAccess from "./ManagerAccess";
 import SuperadminOverview from "./SuperadminOverview";
 import PosAdmin from "./PosAdmin";
+import SystemStatus from "./SystemStatus";
 
 const PAGE_SIZE = 10;
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6";
@@ -217,6 +218,8 @@ export default function Approvals() {
         <ManagerAccess t={t} branches={branches} currentUserId={user?.id} />
       ) : section === "pos" ? (
         <PosAdmin t={t} isKhmer={isKhmer} />
+      ) : section === "status" ? (
+        <SystemStatus t={t} isKhmer={isKhmer} />
       ) : !requests ? (
         <div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-red-500" aria-label={t("Loading", "កំពុងផ្ទុក")} /></div>
       ) : section === "overview" ? (
