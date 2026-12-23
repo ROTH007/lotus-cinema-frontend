@@ -4,8 +4,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 // Capitalised alias: the project's lint rule does not see <motion.div> as a use of `motion`.
 import { AnimatePresence, motion as Motion } from "framer-motion";
-import { Bell, CalendarPlus, ChevronsLeft, Clapperboard, ExternalLink, Languages, LogOut, Menu, Receipt, X } from "lucide-react";
+import { CalendarPlus, ChevronsLeft, Clapperboard, ExternalLink, Languages, LogOut, Menu, Receipt, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import NotificationBell from "./NotificationBell";
 import { useLanguage } from "../../context/LanguageContext";
 
 function Brand({ t }) {
@@ -133,21 +134,7 @@ export default function ManagerShell({ tabs, tab, setTab, user, t, branchLabel, 
             );
           })}
 
-          <div className="relative">
-            <button type="button" onClick={() => setMenu((m) => (m === "bell" ? null : "bell"))} aria-expanded={menu === "bell"} aria-label={t("Notifications", "ការជូនដំណឹង")} className={`${action} border border-white/10 bg-white/5 text-gray-200 hover:text-[#00D9FF]`}>
-              <Bell className="w-4 h-4" />
-            </button>
-            <AnimatePresence>
-              {menu === "bell" && (
-                <Motion.div {...popup}>
-                  <div className="p-4">
-                    <p className="text-sm">{t("Notifications", "ការជូនដំណឹង")}</p>
-                    <p className="text-xs text-gray-500 mt-1">{t("Notifications are not set up yet.", "ការជូនដំណឹងមិនទាន់បានរៀបចំទេ។")}</p>
-                  </div>
-                </Motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <NotificationBell user={user} t={t} onGo={(key) => tabs.some((x) => x.key === key) && pick(key)} buttonClass="border-white/10 bg-white/5 text-gray-200 hover:text-[#00D9FF]" />
 
           <div className="relative">
             <button type="button" onClick={() => setMenu((m) => (m === "profile" ? null : "profile"))} aria-expanded={menu === "profile"} aria-label={t("Profile", "គណនី")} className="flex items-center gap-2">

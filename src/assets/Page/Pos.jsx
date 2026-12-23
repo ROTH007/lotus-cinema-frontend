@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Ban, Banknote, ClipboardList, Loader2, Lock, LogOut, Minus, Plus, Printer, Receipt, Search, ShoppingCart, Trash2, UserCircle, UtensilsCrossed, X } from "lucide-react";
 import { PosAPI } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import NotificationBell from "./NotificationBell";
 import { useLanguage } from "../../context/LanguageContext";
 import { ConfirmDialog } from "./SuperadminShell";
 import PosOrders from "./PosOrders";
@@ -26,7 +27,7 @@ const TABS = [
 ];
 const focusCls = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500";
 
-function Header({ t, isKhmer, toggleLanguage, menu, user, onLogout }) {
+function Header({ t, isKhmer, toggleLanguage, menu, user, onLogout, onGo }) {
   const branch = menu?.branch ? (isKhmer ? menu.branch.nameKm || menu.branch.name : menu.branch.name) : "";
   return (
     <header className="sticky top-0 z-30 bg-black border-b border-white/10">
@@ -41,6 +42,7 @@ function Header({ t, isKhmer, toggleLanguage, menu, user, onLogout }) {
           <span className="truncate">{branch || (menu ? t("No cinema", "គ្មានរោងភាពយន្ត") : "…")}</span>
         </p>
         <div className="flex-1" />
+        <NotificationBell user={user} t={t} onGo={onGo} />
         <button type="button" onClick={toggleLanguage} aria-label={t("Switch language to Khmer", "ប្តូរភាសាទៅអង់គ្លេស")}
           className={`flex rounded-lg overflow-hidden border border-white/20 text-sm font-bold flex-none ${focusCls}`}>
           <span className={`px-3 py-2 ${!isKhmer ? "bg-red-600" : "bg-black text-gray-300"}`}>EN</span>
@@ -361,7 +363,7 @@ export default function Pos() {
 
   return (
     <div className="min-h-screen bg-black text-white text-[15px]" lang={isKhmer ? "km" : "en"}>
-      <Header t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} menu={menu} user={user} onLogout={logout} />
+      <Header t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} menu={menu} user={user} onLogout={logout} onGo={(key) => go(key)} />
       <div className="flex flex-col md:flex-row min-h-[calc(100vh-4rem)]">
         <Tabs tab={tab} onPick={(k) => go(k)} t={t} badges={{ voids: toRefund }} />
 

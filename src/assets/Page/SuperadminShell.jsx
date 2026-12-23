@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Building2, ChevronsLeft, History, Languages, LayoutDashboard, LogOut, Menu, ShieldAlert, UserCog, X } from "lucide-react";
 import { SECTIONS } from "./superadminSections";
+import NotificationBell from "./NotificationBell";
 
 
 function Nav({ active, onPick, collapsed, t, onNavigate }) {
@@ -100,6 +101,7 @@ export default function SuperadminShell({ active, onPick, title, t, isKhmer, tog
               <span className="truncate max-w-[180px]">{user?.username}</span>
               <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-500/15 text-red-300">{t("Superadmin", "សុបើរអេដមីន")}</span>
             </div>
+            <NotificationBell user={user} t={t} onGo={onPick} />
             <button
               type="button"
               onClick={toggleLanguage}

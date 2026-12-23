@@ -219,6 +219,11 @@ export const OpsAPI = {
   tills: () => api(`/ops/tills`),
 };
 
+// In-app notifications: derived by the server from existing requests (nothing is stored). Staff only.
+export const NotificationsAPI = {
+  list: () => api(`/notifications`),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),
