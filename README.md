@@ -11,3 +11,9 @@ Currently, two official plugins are available:
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 # Website-PP-nh
+
+## Development
+
+- `npm run dev` starts the Vite dev server on **localhost only**.
+- `npm run dev:lan` also listens on your network (`vite --host`). Use it only on a network you trust, for example to test on a phone; the Vite dev server is not meant to be reachable by strangers.
+- `npm test`, `npm run lint`, `npm run build`: see [docs/ci.md](docs/ci.md).
