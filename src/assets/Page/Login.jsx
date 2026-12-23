@@ -5,6 +5,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import GoogleSignIn from "./GoogleSignIn";
 import { homePath } from "./posShared";
+import { Auth } from "../../api/client";
+import { accountMessage } from "./accountShared";
 
 function Login() {
   const { t } = useLanguage();
@@ -14,6 +16,8 @@ function Login() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [error, setError] = useState("");
+  // why the last session ended (revoked, suspended...), shown once
+  const [notice] = useState(() => { const f = Auth.takeFlash(); return f ? accountMessage({ code: f.code, message: f.message }, t) : ""; });
   const [busy, setBusy] = useState(false);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -33,9 +37,9 @@ function Login() {
           password: form.password,
         });
       }
-      navigate(homePath(user.role));
+      navigate(Auth.mustChange ? "/change-password" : homePath(user.role));
     } catch (err) {
-      setError(err.message);
+      setError(accountMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -140,11 +144,14 @@ function Login() {
                   value={form.password}
                   onChange={set("password")}
                   placeholder={t("Password", "ពាក្យសម្ងាត់")}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   className="w-full h-10 sm:h-11 bg-transparent border border-[#3b3b3b] rounded-lg px-9 text-xs sm:text-sm focus:outline-none focus:border-[#6e957e] transition"
                 />
               </div>
+              {mode !== "login" && <p className="text-[11px] sm:text-xs text-gray-400 -mt-2">{t("At least 15 characters. A long sentence is a good password.", "យ៉ាងតិច ១៥ តួអក្សរ។ ប្រយោគវែងគឺជាពាក្យសម្ងាត់ល្អ។")}</p>}
 
-              {error && <p className="text-red-400 text-[11px] sm:text-xs">{error}</p>}
+              {notice && !error && <p role="status" data-testid="login-notice" className="text-amber-300 text-[11px] sm:text-xs">{notice}</p>}
+              {error && <p role="alert" className="text-red-400 text-[11px] sm:text-xs">{error}</p>}
 
               <button
                 type="submit"

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
 import { UsersAPI } from "../../api/client";
 import { closureError, cinemaOptions, takesCinema, cinemaIdFor, assignmentReady } from "./closureShared";
+import { AccountActions, LifecycleDialog, TemporaryPasswordDialog, AccountHistory } from "./AccountDialogs";
+import { STATUS_BADGE, STATUS_FILTERS, actionsFor, passwordProblem, accountMessage, MIN_PASSWORD, MAX_PASSWORD } from "./accountShared";
 
 // Temporary home for till accounts, until the HR Portal exists.
 const roleLabel = (r, t) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន") })[r] || r;
@@ -22,6 +24,10 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [filter, setFilter] = useState("ALL"); // status filter
+  const [life, setLife] = useState(null); // { user, action } while a lifecycle dialog is open
+  const [temp, setTemp] = useState(null); // { user, result } while the one-time temporary password is shown
+  const [hist, setHist] = useState(null); // the account whose history is open
 
   const load = useCallback(async () => {
     try {
@@ -77,6 +83,18 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
     });
   };
 
+  const pick = (u, action) => (action === "history" ? setHist(u) : setLife({ user: u, action }));
+  const lifeDone = async (r) => {
+    const { user, action } = life;
+    setLife(null);
+    await load();
+    setMsg({ ok: true, text: t(`${user.username}: done.`, `${user.username}៖ រួចរាល់។`) });
+    if (r.temporaryPassword) setTemp({ user, result: r });
+    return action;
+  };
+  const shown = (staff || []).filter((u) => filter === "ALL" || u.status === filter);
+  const countOf = (s) => (staff || []).filter((u) => s === "ALL" || u.status === s).length;
+
   const runConfirm = async () => {
     setBusy(true);
     try {
@@ -107,24 +125,38 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
 
       {msg && <p role="status" className={`text-sm mt-4 ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</p>}
 
+      {staff && staff.length > 0 && (
+        <div role="group" aria-label={t("Filter by status", "ត្រងតាមស្ថានភាព")} className="flex flex-wrap gap-2 mt-4">
+          {STATUS_FILTERS.map((s) => (
+            <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} data-testid={`filter-${s}`}
+              className={`min-h-11 px-4 rounded-full text-sm font-semibold border focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${filter === s ? "bg-white text-[#07080C] border-white" : "border-white/20 hover:bg-white/5"}`}>
+              {s === "ALL" ? t("All", "ទាំងអស់") : t(STATUS_BADGE[s].en, STATUS_BADGE[s].km)} <span className="opacity-70">({countOf(s)})</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {!staff ? (
         <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-red-500" aria-label={t("Loading", "កំពុងផ្ទុក")} /></div>
       ) : staff.length === 0 ? (
         <p className="text-sm text-gray-400 py-10 text-center">{t("No staff accounts yet.", "មិនទាន់មានគណនីបុគ្គលិកទេ។")}</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-gray-400 py-10 text-center">{t("No accounts with this status.", "គ្មានគណនីដែលមានស្ថានភាពនេះទេ។")}</p>
       ) : (
         <div className="overflow-x-auto mt-5">
-          <table className="w-full text-[15px] text-left min-w-[680px]">
+          <table className="w-full text-[15px] text-left min-w-[860px]">
             <caption className="sr-only">{t("Staff accounts", "គណនីបុគ្គលិក")}</caption>
             <thead className="text-xs uppercase tracking-wide text-gray-400">
               <tr>
                 <th scope="col" className="py-3 pr-3 font-semibold">{t("Account", "គណនី")}</th>
                 <th scope="col" className="py-3 pr-3 font-semibold">{t("Role", "តួនាទី")}</th>
                 <th scope="col" className="py-3 pr-3 font-semibold">{t("Cinema", "រោងភាពយន្ត")}</th>
+                <th scope="col" className="py-3 pr-3 font-semibold">{t("Status", "ស្ថានភាព")}</th>
                 <th scope="col" className="py-3 font-semibold"><span className="sr-only">{t("Action", "សកម្មភាព")}</span></th>
               </tr>
             </thead>
             <tbody>
-              {staff.map((u) => {
+              {shown.map((u) => {
                 const v = valueOf(u);
                 const locked = u.role === "SUPERADMIN";
                 const self = u.id === currentUserId;
@@ -165,12 +197,23 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
                         </select>
                       )}
                     </td>
-                    <td className="py-3 text-right">
-                      {!locked && !self && (
-                        <button type="button" disabled={!changed(u) || !ready(u) || busy} onClick={() => askSave(u)} className={`${btn} bg-white text-[#07080C] hover:bg-gray-200`}>
-                          {t("Save", "រក្សាទុក")}
-                        </button>
-                      )}
+                    <td className="py-3 pr-3">
+                      <span className={`inline-block text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${(STATUS_BADGE[u.status] || STATUS_BADGE.DEACTIVATED).cls}`} data-testid={`status-${u.id}`}>
+                        {t((STATUS_BADGE[u.status] || { en: u.status }).en, (STATUS_BADGE[u.status] || { km: u.status }).km)}
+                      </span>
+                      {u.mustChangePassword && <span className="block text-xs text-amber-300 mt-1">{t("Must set a new password", "ត្រូវកំណត់ពាក្យសម្ងាត់ថ្មី")}</span>}
+                      {u.status !== "ACTIVE" && u.statusReason && <span className="block text-xs text-gray-400 mt-1 max-w-[220px] truncate" title={u.statusReason}>{u.statusReason}</span>}
+                      <span className="block text-xs text-gray-500 mt-1">{u.lastSignInAt ? t("Last sign-in", "ចូលចុងក្រោយ") + ": " + new Date(u.lastSignInAt).toLocaleDateString() : t("No sign-in yet", "មិនទាន់ចូល")}</span>
+                    </td>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2">
+                        {!locked && !self && u.status === "ACTIVE" && (
+                          <button type="button" disabled={!changed(u) || !ready(u) || busy} onClick={() => askSave(u)} className={`${btn} bg-white text-[#07080C] hover:bg-gray-200`}>
+                            {t("Save", "រក្សាទុក")}
+                          </button>
+                        )}
+                        <AccountActions t={t} user={u} actions={actionsFor(u, { self })} disabled={busy} onPick={(a) => pick(u, a)} />
+                      </span>
                     </td>
                   </tr>
                 );
@@ -191,6 +234,10 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
         onConfirm={runConfirm}
         onCancel={() => setConfirm(null)}
       />
+
+      {life && <LifecycleDialog t={t} user={life.user} action={life.action} onClose={() => setLife(null)} onDone={lifeDone} />}
+      {temp && <TemporaryPasswordDialog t={t} user={temp.user} result={temp.result} onClose={() => setTemp(null)} />}
+      {hist && <AccountHistory t={t} user={hist} onClose={() => setHist(null)} />}
 
       {adding && (
         <AddAccount
@@ -217,7 +264,8 @@ function AddAccount({ t, options, onClose, onCreated }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.password.length < 8) return setErr(t("Password must be at least 8 characters.", "ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ។"));
+    const weak = passwordProblem(form.password, [form.username.trim(), form.email.trim()]);
+    if (weak) return setErr(accountMessage(weak, t));
     if (!form.username.trim() || !form.email.trim()) return setErr(t("Username and email are required.", "ត្រូវបញ្ចូលឈ្មោះអ្នកប្រើ និងអ៊ីមែល។"));
     if (takesCinema(form.role) && !form.cinema)
       return setErr(form.role === "POS_STAFF" ? t("Choose the cinema this till belongs to.", "ជ្រើសរើសរោងដែលម៉ាស៊ីនលក់នេះជាកម្មសិទ្ធិ។") : t("Choose a cinema, or All cinemas for a head manager.", "ជ្រើសរើសរោងភាពយន្ត ឬ គ្រប់រោងសម្រាប់អ្នកគ្រប់គ្រងទូទៅ។"));
@@ -250,7 +298,7 @@ function AddAccount({ t, options, onClose, onCreated }) {
           <label className="block text-sm">{t("Email", "អ៊ីមែល")}<input type="email" className={`${fieldCls} mt-1`} value={form.email} onChange={set("email")} required autoComplete="off" /></label>
           <label className="block text-sm">{t("Full name", "ឈ្មោះពេញ")}<input className={`${fieldCls} mt-1`} value={form.fullName} onChange={set("fullName")} /></label>
           <label className="block text-sm">{t("Phone", "លេខទូរសព្ទ")}<input className={`${fieldCls} mt-1`} value={form.phone} onChange={set("phone")} /></label>
-          <label className="block text-sm sm:col-span-2">{t("Password (8+ characters)", "ពាក្យសម្ងាត់ (៨ តួ+)")}<input type="password" className={`${fieldCls} mt-1`} value={form.password} onChange={set("password")} required minLength={8} autoComplete="new-password" /></label>
+          <label className="block text-sm sm:col-span-2">{t(`Temporary password (${MIN_PASSWORD}+ characters)`, `ពាក្យសម្ងាត់បណ្ដោះអាសន្ន (${MIN_PASSWORD} តួ+)`)}<input type="password" className={`${fieldCls} mt-1`} value={form.password} onChange={set("password")} required minLength={MIN_PASSWORD} maxLength={MAX_PASSWORD} autoComplete="new-password" aria-describedby="add-pw-help" /><span id="add-pw-help" className="block text-xs text-gray-400 mt-1">{t("They must replace it with their own when they first sign in (within 72 hours).", "ពួកគេត្រូវជំនួសវាដោយពាក្យសម្ងាត់ផ្ទាល់ខ្លួនពេលចូលលើកដំបូង (ក្នុង ៧២ ម៉ោង)។")}</span></label>
           <label className="block text-sm">{t("Role", "តួនាទី")}
             <select className={`${fieldCls} mt-1`} value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value, cinema: null }))}>
               {CREATE_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r, t)}</option>)}

@@ -17,6 +17,8 @@ import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
 import Approvals from "../Page/Approvals";
 import Pos from "../Page/Pos";
+import ChangePassword from "../Page/ChangePassword";
+import { useAuth } from "../../context/AuthContext";
 import SnackPage from "../Page/SnackPage";
 import OffersPage from "../Page/OffersPage";
 import LocationPage from "../Page/LocationPage";
@@ -33,6 +35,13 @@ function CustomerChrome({ children }) {
   return pathname.startsWith("/approvals") || pathname.startsWith("/pos") ? null : children;
 }
 
+// A session that started with a temporary password may only replace it: every other address goes to that screen.
+function MustChangeRedirect() {
+  const { user, mustChange } = useAuth();
+  const { pathname } = useLocation();
+  return user && mustChange && pathname !== "/change-password" ? <Navigate to="/change-password" replace /> : null;
+}
+
 function Body() {
   return (
     <ThemeProvider>
@@ -45,6 +54,7 @@ function Body() {
             </CustomerChrome>
           </KioskChrome>
 
+          <MustChangeRedirect />
           <Routes>
             <Route path="/" element={<Homes />} />
             <Route path="/snacks" element={<SnackPage />} />
@@ -52,6 +62,7 @@ function Body() {
             <Route path="/locations" element={<LocationPage />} />
             <Route path="/kiosk" element={KIOSK_ENABLED ? <KioskApp /> : <Navigate to="/" replace />} />
             <Route path="/Login" element={<Login />} />
+            <Route path="/change-password" element={<ChangePassword />} />
             <Route path="/contact" element={<Contact />} />
 
             {/* Movie detail */}

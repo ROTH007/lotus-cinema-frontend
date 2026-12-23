@@ -7,6 +7,11 @@ const API_BASE = import.meta.env.VITE_API_URL || "";
 
 const TOKEN_KEY = "lotus_token";
 const USER_KEY = "lotus_user";
+const MUST_CHANGE_KEY = "lotus_must_change"; // 1 while the session may only replace a temporary password
+const FLASH_KEY = "lotus_flash"; // why the person was signed out, shown once on the sign-in page
+
+// Server answers that mean "this session is over" (revoked, suspended, deactivated, temporary password expired).
+const SESSION_ENDED = new Set(["SESSION_REVOKED", "ACCOUNT_SUSPENDED", "ACCOUNT_DEACTIVATED", "ACCOUNT_INACTIVE", "PASSWORD_EXPIRED"]);
 
 export const Auth = {
   get token() {
@@ -19,15 +24,40 @@ export const Auth = {
       return null;
     }
   },
-  save(token, user) {
+  get mustChange() {
+    return localStorage.getItem(MUST_CHANGE_KEY) === "1";
+  },
+  setMustChange(on) {
+    if (on === this.mustChange) return; // nothing changed: do not wake every listener (it made a request loop)
+    if (on) localStorage.setItem(MUST_CHANGE_KEY, "1");
+    else localStorage.removeItem(MUST_CHANGE_KEY);
+    window.dispatchEvent(new Event("auth-change"));
+  },
+  save(token, user, { mustChange = false } = {}) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (mustChange) localStorage.setItem(MUST_CHANGE_KEY, "1");
+    else localStorage.removeItem(MUST_CHANGE_KEY);
     window.dispatchEvent(new Event("auth-change"));
   },
   clear() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(MUST_CHANGE_KEY);
     window.dispatchEvent(new Event("auth-change"));
+  },
+  // The reason a session ended, kept for the sign-in page (read once).
+  flash(code, message) {
+    try { sessionStorage.setItem(FLASH_KEY, JSON.stringify({ code, message })); } catch { /* private mode: the message is lost, nothing else */ }
+  },
+  takeFlash() {
+    try {
+      const raw = sessionStorage.getItem(FLASH_KEY);
+      sessionStorage.removeItem(FLASH_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
   },
 };
 
@@ -42,6 +72,17 @@ export async function api(path, { method = "GET", body } = {}) {
   });
 
   const data = await res.json().catch(() => ({}));
+  if (!res.ok && headers.Authorization) {
+    // A signed-in person whose session the server ended (revoked, suspended, deactivated, expired): sign out and say why.
+    // The sign-in calls themselves never do this: a wrong password is just a wrong password.
+    const signingIn = path.startsWith("/auth/login") || path.startsWith("/auth/google") || path.startsWith("/auth/change-password");
+    if (!signingIn && (SESSION_ENDED.has(data.code) || (res.status === 401 && !data.code))) {
+      Auth.flash(data.code || "SESSION_EXPIRED", data.error);
+      Auth.clear();
+    } else if (data.code === "PASSWORD_CHANGE_REQUIRED") {
+      Auth.setMustChange(true); // the app then shows the change-password screen
+    }
+  }
   if (!res.ok) {
     const err = new Error(data.error || "Something went wrong");
     err.status = res.status; // e.g. 429 from the coupon check
@@ -178,6 +219,10 @@ export const UsersAPI = {
   staff: () => api(`/users/staff`),
   create: (body) => api(`/users`, { method: "POST", body }),
   setRole: (id, body) => api(`/users/${id}/role`, { method: "PUT", body }),
+  // Account lifecycle (Superadmin). act: suspend | reactivate | deactivate | reset-password | revoke-sessions
+  impact: (id) => api(`/users/${id}/lifecycle-impact`),
+  history: (id) => api(`/users/${id}/history`),
+  lifecycle: (id, act, body) => api(`/users/${id}/${act}`, { method: "POST", body }),
 };
 
 // Shared image upload (manager). Sends the file's raw bytes; the server checks
@@ -266,4 +311,5 @@ export const AuthAPI = {
   register: (payload) => api(`/auth/register`, { method: "POST", body: payload }),
   google: (credential) => api(`/auth/google`, { method: "POST", body: { credential } }),
   me: () => api(`/auth/me`),
+  changePassword: (currentPassword, newPassword) => api(`/auth/change-password`, { method: "POST", body: { currentPassword, newPassword } }),
 };

@@ -89,7 +89,14 @@ function Queue({ t, cinemaId, label, onAct }) {
                   <p className="mt-2 text-sm text-amber-200 flex items-start gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 flex-none" aria-hidden="true" />
                     {t("The cashier who asked is no longer a POS staff member here. Nobody can finish this request.", "អ្នកគិតលុយដែលបានស្នើលែងជាបុគ្គលិកម៉ាស៊ីនលក់នៅទីនេះហើយ។ គ្មាននរណាអាចបញ្ចប់សំណើនេះបានទេ។")}</p>
                 )}
-                {a.holderGone && !a.stranded && (
+                {a.onHold && (
+                  <p className="mt-2 text-sm text-amber-200 flex items-start gap-2" data-testid="on-hold"><AlertTriangle className="w-4 h-4 mt-0.5 flex-none" aria-hidden="true" />
+                    {r.status === "PENDING"
+                      ? t("The cashier's account is suspended or deactivated, so this cannot be approved. Reject it, or wait until the account is active again.", "គណនីអ្នកគិតលុយត្រូវបានផ្អាក ឬបិទ ដូច្នេះមិនអាចយល់ព្រមបានទេ។ សូមបដិសេធ ឬរង់ចាំរហូតដល់គណនីសកម្មវិញ។")
+                      : t("The cashier holding this refund is suspended or deactivated. Hand it to an active cashier, or withdraw the approval.", "អ្នកគិតលុយដែលកាន់ការសងប្រាក់នេះត្រូវបានផ្អាក ឬបិទគណនី។ សូមប្ដូរទៅអ្នកគិតលុយសកម្ម ឬដកការយល់ព្រមវិញ។")}
+                  </p>
+                )}
+                {a.holderGone && !a.stranded && !a.onHold && (
                   <p className="mt-2 text-sm text-amber-200 flex items-start gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 flex-none" aria-hidden="true" />
                     {t("The cashier holding this refund is no longer here. Hand it to another cashier.", "អ្នកគិតលុយដែលកាន់ការសងប្រាក់នេះលែងនៅទីនេះហើយ។ សូមប្ដូរទៅអ្នកគិតលុយផ្សេង។")}</p>
                 )}

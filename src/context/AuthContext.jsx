@@ -7,9 +7,14 @@ export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(Auth.user);
+  const [mustChange, setMustChange] = useState(Auth.mustChange);
 
   useEffect(() => {
-    const sync = () => setUser(Auth.user);
+    // keep the same object when nothing changed, so components that depend on `user` do not run again for nothing
+    const sync = () => {
+      setUser((prev) => (JSON.stringify(prev) === JSON.stringify(Auth.user) ? prev : Auth.user));
+      setMustChange(Auth.mustChange);
+    };
     window.addEventListener("auth-change", sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -19,8 +24,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
-    const { token, user } = await AuthAPI.login(email, password);
-    Auth.save(token, user);
+    const { token, user, mustChangePassword } = await AuthAPI.login(email, password);
+    Auth.save(token, user, { mustChange: !!mustChangePassword });
     setUser(user);
     return user;
   };
@@ -46,7 +51,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, register, loginWithGoogle, logout, isManager: user?.role === "MANAGER" }}
+      value={{ user, mustChange, login, register, loginWithGoogle, logout, isManager: user?.role === "MANAGER" }}
     >
       {children}
     </AuthContext.Provider>

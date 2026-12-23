@@ -72,10 +72,14 @@ export function cashierActions(r, userId) {
 }
 
 // What an approver can do with a request. `stranded`: the cashier who asked is no longer POS_STAFF at this cinema.
+// `onHold`: the cashier's account is suspended or deactivated (they are still a member, so it is not "stranded"): approvers
+// reject, revoke or reassign; an approval would hand a refund to someone who cannot complete it, so Approve is not offered.
+const onHoldStatus = (s) => !!s && s !== "ACTIVE";
 export function approverActions(r) {
   const stranded = r.requesterActive === false;
   return {
-    approve: r.status === "PENDING",
+    approve: r.status === "PENDING" && !onHoldStatus(r.requesterStatus),
+    onHold: isOpen(r) && (onHoldStatus(r.requesterStatus) || (r.status === "APPROVED" && onHoldStatus(r.refunderStatus))),
     reject: r.status === "PENDING",
     revoke: r.status === "APPROVED",
     reassign: r.status === "APPROVED",

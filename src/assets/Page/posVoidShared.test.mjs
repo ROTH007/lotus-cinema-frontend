@@ -62,8 +62,8 @@ test("a cashier confirms only the refund they hold, and cancels only their own w
 });
 
 test("an approver decides waiting requests, revokes or reassigns approved ones, and withdraws only stranded ones", () => {
-  assert.deepEqual(approverActions(req()), { approve: true, reject: true, revoke: false, reassign: false, withdraw: false, stranded: false, holderGone: false });
-  assert.deepEqual(approverActions(req({ status: "APPROVED" })), { approve: false, reject: false, revoke: true, reassign: true, withdraw: false, stranded: false, holderGone: false });
+  assert.deepEqual(approverActions(req()), { approve: true, onHold: false, reject: true, revoke: false, reassign: false, withdraw: false, stranded: false, holderGone: false });
+  assert.deepEqual(approverActions(req({ status: "APPROVED" })), { approve: false, onHold: false, reject: false, revoke: true, reassign: true, withdraw: false, stranded: false, holderGone: false });
   const gone = approverActions(req({ status: "APPROVED", requesterActive: false, refunderActive: false }));
   assert.equal(gone.withdraw, true);
   assert.equal(gone.stranded, true);
@@ -113,4 +113,16 @@ test("a confirmation with no answer is retried, a refusal is not", () => {
 test("report totals", () => {
   assert.equal(reportTotals(null), null);
   assert.deepEqual(reportTotals({ grossCents: 1000, voidCents: 250, netCents: 750, salesCount: 3, voidCount: 1 }), { gross: 1000, voided: 250, net: 750, sales: 3, voids: 1 });
+});
+
+test("a suspended or deactivated cashier: no Approve, the rest stays, and the screen says why", () => {
+  const pending = approverActions(req({ requesterStatus: "SUSPENDED" }));
+  assert.equal(pending.approve, false);
+  assert.equal(pending.reject, true);
+  assert.equal(pending.onHold, true);
+  assert.equal(pending.withdraw, false, "they are still a member: withdraw is only for cashiers who left");
+  const approved = approverActions(req({ status: "APPROVED", refunderStatus: "DEACTIVATED", refunderActive: false }));
+  assert.deepEqual([approved.revoke, approved.reassign, approved.holderGone, approved.onHold], [true, true, true, true]);
+  assert.equal(approverActions(req({ requesterStatus: "ACTIVE" })).onHold, false);
+  assert.equal(approverActions(req({ status: "COMPLETED", requesterStatus: "SUSPENDED" })).onHold, false, "a closed request needs nothing");
 });
