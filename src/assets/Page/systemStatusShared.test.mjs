@@ -9,7 +9,8 @@ test("every kiosk state and till activity has English and Khmer wording, a style
   for (const [k, v] of [...Object.entries(KIOSK_STATES), ...Object.entries(TILL_ACTIVITY)]) {
     assert.ok(v.en && v.km && v.cls && v.hint[0] && v.hint[1], k);
   }
-  assert.deepStrictEqual(Object.keys(KIOSK_STATES).sort(), ["INACTIVE", "LOCKED", "OFFLINE", "ONLINE", "STALE"]);
+  assert.deepStrictEqual(Object.keys(KIOSK_STATES).sort(), ["INACTIVE", "LOCKED", "OFFLINE", "ONLINE", "STALE", "UNKNOWN"]);
+  assert.match(KIOSK_STATES.UNKNOWN.en, /update required/i, "an old agent says what to do, not just Offline");
   assert.strictEqual(kioskState("SOMETHING_NEW"), KIOSK_STATES.OFFLINE, "an unknown state is shown as offline, never as online");
   assert.strictEqual(tillActivity("SOMETHING_NEW"), TILL_ACTIVITY.QUIET);
 });

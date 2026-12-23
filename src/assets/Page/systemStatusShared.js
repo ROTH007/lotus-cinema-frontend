@@ -4,11 +4,12 @@ import { EVENT_LABELS } from "./accountShared.js";
 
 export const REFRESH_MS = 30_000;
 
-// ---- kiosk connection state (from the server: LOCKED, INACTIVE, ONLINE, STALE, OFFLINE)
+// ---- kiosk connection state (from the server: LOCKED, INACTIVE, UNKNOWN, ONLINE, STALE, OFFLINE)
 export const KIOSK_STATES = {
   ONLINE: { en: "Online", km: "តភ្ជាប់", cls: "bg-[#00D9FF]/10 text-[#00D9FF] border-[#00D9FF]/30", hint: ["Reached the server within the last 3 minutes.", "បានទាក់ទងម៉ាស៊ីនមេក្នុងរយៈពេល ៣ នាទីចុងក្រោយ។"] },
   STALE: { en: "Stale", km: "យឺត", cls: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30", hint: ["Last heard 3 to 10 minutes ago.", "ទាក់ទងចុងក្រោយ ៣ ទៅ ១០ នាទីមុន។"] },
   OFFLINE: { en: "Offline", km: "ដាច់ទំនាក់ទំនង", cls: "bg-red-600/10 text-red-400 border-red-600/30", hint: ["Not heard for more than 10 minutes, or never.", "មិនទាន់ទាក់ទងលើសពី ១០ នាទី ឬមិនធ្លាប់។"] },
+  UNKNOWN: { en: "Unknown – update required", km: "មិនស្គាល់ – ត្រូវធ្វើបច្ចុប្បន្នភាព", cls: "bg-purple-500/10 text-purple-300 border-purple-500/30", hint: ["This kiosk's agent is older than 0.2.0 and sends no heartbeat, so its connection cannot be known. Update the agent on that PC.", "កម្មវិធីនៅម៉ាស៊ីននេះចាស់ជាងកំណែ ០.២.០ និងមិនផ្ញើសញ្ញាជីពចរ ដូច្នេះមិនអាចដឹងស្ថានភាពតភ្ជាប់បានទេ។ សូមធ្វើបច្ចុប្បន្នភាពកម្មវិធីនៅកុំព្យូទ័រនោះ។"] },
   LOCKED: { en: "Locked", km: "ជាប់សោ", cls: "bg-gray-700/40 text-gray-200 border-gray-500/40", hint: ["A manager locked this kiosk.", "អ្នកគ្រប់គ្រងបានចាក់សោម៉ាស៊ីននេះ។"] },
   INACTIVE: { en: "Not in service", km: "មិនដំណើរការ", cls: "bg-gray-700/40 text-gray-400 border-gray-600/40", hint: ["Not set up, waiting for a branch, or revoked.", "មិនទាន់ដំឡើង រង់ចាំសាខា ឬត្រូវបានដកសិទ្ធិ។"] },
 };

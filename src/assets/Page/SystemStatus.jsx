@@ -247,7 +247,7 @@ export default function SystemStatus({ t, isKhmer }) {
         ) : (
           <>
             <div className="flex flex-wrap gap-2 mt-3" role="list" aria-label={t("Kiosks by state", "ម៉ាស៊ីនតាមស្ថានភាព")}>
-              {[["ONLINE", k.online], ["STALE", k.stale], ["OFFLINE", k.offline], ["LOCKED", k.locked], ["INACTIVE", k.inactive]].map(([s, n]) => (
+              {[["ONLINE", k.online], ["STALE", k.stale], ["OFFLINE", k.offline], ["UNKNOWN", k.unknown ?? 0], ["LOCKED", k.locked], ["INACTIVE", k.inactive]].map(([s, n]) => (
                 <span key={s} role="listitem" className={`${chip} ${kioskState(s).cls}`}>{t(kioskState(s).en, kioskState(s).km)} · {n}</span>
               ))}
             </div>
