@@ -1,0 +1,57 @@
+# Frontend CI: lint (no new problems), every unit test, the production build, and a dependency security gate.
+# No secrets, no database and no network service is used here. The build needs no environment variables.
+# Actions are pinned to full commit SHAs (the comment shows the release); update them deliberately, never with a moving tag.
+name: Frontend CI
+
+on:
+  push:
+    branches: [phase2, main]
+  pull_request:
+    branches: [phase2, main]
+  schedule:
+    - cron: "37 3 * * 1" # Mondays: new advisories show up even when nobody pushes
+  workflow_dispatch:
+
+# No token permissions by default; each job asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The 5 existing errors are recorded in eslint-suppressions.json and the 7 existing warnings are capped by --max-warnings.
+      # Anything new fails; fixing one also fails until you run `npx eslint . --prune-suppressions`, so the baseline only shrinks.
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  audit:
+    name: Dependency audit (runtime packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run audit:gate # reads package-lock.json only; nothing is installed or run

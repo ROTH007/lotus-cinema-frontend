@@ -1,0 +1,27 @@
+{
+  "src/assets/Page/Homes.jsx": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/assets/Page/contact.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "src/context/AuthContext.jsx": {
+    "react-refresh/only-export-components": {
+      "count": 1
+    }
+  },
+  "src/context/LanguageContext.jsx": {
+    "react-refresh/only-export-components": {
+      "count": 1
+    }
+  },
+  "src/context/ThemeContext.jsx": {
+    "react-refresh/only-export-components": {
+      "count": 1
+    }
+  }
+}
