@@ -26,7 +26,9 @@ test("day arithmetic: month and year edges, leap day, never past today, bad inpu
 
 test("a past day is never called locked or closed; today says it can still change; both are read-only wording, in English and Khmer", () => {
   const past = dayBanner(false, en), today = dayBanner(true, en);
-  assert.match(past, /do not change/);
+  assert.match(past, /not expected to change/);
+  assert.match(past, /not a guarantee/);
+  assert.ok(!/never edited|do not change|cannot change|immutable|final/i.test(past), "no promise of immutability");
   assert.match(past, /not financially locked or closed/);
   assert.match(today, /still open/);
   assert.match(today, /can still change/);

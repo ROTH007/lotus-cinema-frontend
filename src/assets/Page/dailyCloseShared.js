@@ -1,5 +1,5 @@
 // The Daily close report, the pure parts: Phnom Penh day arithmetic and the wording that keeps three things apart:
-//   - a PAST day (its figures do not change: sales and refunds are never edited),
+//   - a PAST day (its figures are not expected to change: sales and refunds are not edited in normal use, but that is no guarantee),
 //   - a day that is financially LOCKED (never: this report only reads, nothing is closed or posted),
 //   - what is OUTSTANDING right now (labelled with the time it was read, not with the day on screen).
 import { formatShop, money } from "./posShared.js";
@@ -20,7 +20,7 @@ export const signedMoney = (cents) => (Number(cents) < 0 ? `− ${money(-cents)}
 
 export const BANNER = {
   today: ["Today so far. The day is still open, so these figures can still change until midnight (Phnom Penh time).", "ថ្ងៃនេះមកដល់ពេលនេះ។ ថ្ងៃនៅមិនទាន់ចប់ ដូច្នេះតួលេខអាចនៅផ្លាស់ប្ដូរ រហូតដល់ពាក់កណ្ដាលអធ្រាត្រ (ម៉ោងភ្នំពេញ)។"],
-  past: ["A past day. Sales and refunds are never edited, so these figures do not change. The day is not financially locked or closed: this report only reads.", "ថ្ងៃកន្លងមក។ ការលក់ និងការសងប្រាក់មិនដែលត្រូវបានកែ ដូច្នេះតួលេខទាំងនេះមិនផ្លាស់ប្ដូរទេ។ ថ្ងៃនេះមិនត្រូវបានចាក់សោផ្នែកហិរញ្ញវត្ថុ ឬបិទទេ៖ របាយការណ៍នេះគ្រាន់តែអានប៉ុណ្ណោះ។"],
+  past: ["A past day. Sales and refunds are not edited in normal use, so these figures are not expected to change, but that is not a guarantee: the day is not financially locked or closed, and this report only reads.", "ថ្ងៃកន្លងមក។ ក្នុងការប្រើប្រាស់ធម្មតា ការលក់ និងការសងប្រាក់មិនត្រូវបានកែទេ ដូច្នេះតួលេខទាំងនេះមិនរំពឹងថាផ្លាស់ប្ដូរទេ ប៉ុន្តែនេះមិនមែនជាការធានាទេ៖ ថ្ងៃនេះមិនត្រូវបានចាក់សោផ្នែកហិរញ្ញវត្ថុ ឬបិទទេ ហើយរបាយការណ៍នេះគ្រាន់តែអានប៉ុណ្ណោះ។"],
 };
 export const READ_ONLY_NOTE = ["Read-only. Looking at this report locks, posts or changes nothing. POS cash sales only: online ticket bookings are not included.", "អានតែប៉ុណ្ណោះ។ ការមើលរបាយការណ៍នេះមិនចាក់សោ មិនកត់ត្រា ឬផ្លាស់ប្ដូរអ្វីទេ។ ការលក់សាច់ប្រាក់តាម POS ប៉ុណ្ណោះ៖ មិនរួមបញ្ចូលការកក់សំបុត្រតាមអ៊ីនធឺណិតទេ។"];
 export const dayBanner = (isToday, t) => { const b = isToday ? BANNER.today : BANNER.past; return t(b[0], b[1]); };
