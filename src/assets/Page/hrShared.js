@@ -69,6 +69,8 @@ const MSG = {
   CONFLICT: ["Someone else changed this at the same time. Refresh and try again.", "មានអ្នកផ្សេងបានកែក្នុងពេលតែមួយ។ សូមផ្ទុកឡើងវិញ ហើយព្យាយាមម្តងទៀត។"],
   HR_RULE: ["The HR rules do not allow this change.", "ច្បាប់ HR មិនអនុញ្ញាតការផ្លាស់ប្ដូរនេះទេ។"],
   HR_NOT_SET_UP: NOTES.notSet,
+  OPEN_ATTENDANCE: ["This person is still checked in. Check them out (or correct the record) before ending the employment.", "បុគ្គលនេះនៅតែបានចូលនៅឡើយ។ សូមឱ្យគេចេញ (ឬកែកំណត់ត្រា) មុនបញ្ចប់ការងារ។"],
+  HAS_ATTENDANCE: ["Someone has already checked in to this shift. Correct the attendance instead of changing the plan.", "មានអ្នកបានចូលក្នុងវេននេះរួចហើយ។ សូមកែវត្តមានជំនួសឱ្យការកែផែនការ។"],
   OUT_OF_SCOPE: ["That is outside your cinema.", "នោះនៅក្រៅរោងភាពយន្តរបស់អ្នក។"],
   USE_END: ["Use \"End employment\" to end an employment.", "សូមប្រើ «បញ្ចប់ការងារ» ដើម្បីបញ្ចប់ការងារ។"],
 };

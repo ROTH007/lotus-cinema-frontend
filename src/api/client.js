@@ -261,6 +261,13 @@ export const HrAPI = {
   editShift: (id, b) => api(`/hr/shifts/${id}`, { method: "PUT", body: b }),
   cancelShifts: (ids, reason) => api(`/hr/roster/shifts/cancel`, { method: "POST", body: { ids, reason } }),
   copyWeek: (b) => api(`/hr/roster/copy`, { method: "POST", body: b }),
+  // HR-3 attendance. Check-in and check-out are stamped by the SERVER: no time is ever sent for them.
+  attendance: (cinemaId, from, to) => api(`/hr/attendance${hrQuery({ cinemaId, from, to })}`),
+  checkIn: (shiftId) => api(`/hr/attendance/check-in`, { method: "POST", body: { shiftId } }),
+  checkOut: (shiftId, version) => api(`/hr/attendance/check-out`, { method: "POST", body: { shiftId, version } }),
+  excuse: (shiftId, reason) => api(`/hr/attendance/excuse`, { method: "POST", body: { shiftId, reason } }),
+  correctAttendance: (shiftId, b) => api(`/hr/attendance/shifts/${shiftId}`, { method: "PUT", body: b }),
+  voidAttendance: (id, b) => api(`/hr/attendance/${id}/void`, { method: "POST", body: b }),
 };
 
 export const UsersAPI = {
