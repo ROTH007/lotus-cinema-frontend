@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { HrAPI } from "../../api/client";
 import { Modal } from "./AccountDialogs";
 import { ACCOUNT_ROLE, DEPARTMENTS, TYPES, branchName, branchValue, hrError, label, note } from "./hrShared";
+import { dayLabel, rosterNote, shiftError } from "./rosterShared";
 
 const input = "w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-sm focus:outline focus:outline-2 focus:outline-red-500";
 const btn = "rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
@@ -45,15 +46,35 @@ function BranchSelect({ id, t, isKhmer, meta, value, onChange, skip }) {
   );
 }
 
-function useSubmit(t, run, onDone) {
+// onShifts: HR-2. A transfer, correction or ending that would leave planned shifts behind is answered 409 HAS_FUTURE_SHIFTS: the dialog then asks for an
+// explicit confirmation (FutureShifts) and only a second, confirmed submit cancels them.
+function useSubmit(t, run, onDone, onShifts) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError("");
-    try { const out = await run(); onDone(out); } catch (err) { setError(hrError(err, t)); } finally { setBusy(false); }
+    try { const out = await run(); onDone(out); } catch (err) {
+      if (err && err.code === "HAS_FUTURE_SHIFTS" && onShifts) onShifts(err.data || {});
+      else setError(shiftError(err, t));
+    } finally { setBusy(false); }
   };
   return { busy, error, submit };
+}
+
+function FutureShifts({ t, info, ok, setOk }) {
+  const list = info.shifts || [];
+  return (
+    <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="hr-future-shifts">
+      <p className="font-semibold text-amber-200">{t(`${info.count} planned shift(s) would be left behind:`, `វេនដែលបានរៀបចំចំនួន ${info.count} នឹងត្រូវបន្សល់ទុក៖`)}</p>
+      <ul className="mt-1 text-gray-300 list-disc pl-5">
+        {list.map((s) => <li key={s.id}>{dayLabel(s.date, t)} {s.kind === "OFF" ? t("Day off", "ថ្ងៃឈប់សម្រាក") : `${s.startTime}–${s.endTime}${s.endDate !== s.date ? " +1" : ""}`}</li>)}
+        {info.count > list.length && <li>{t(`and ${info.count - list.length} more`, `និងច្រើនទៀត ${info.count - list.length}`)}</li>}
+      </ul>
+      <label className="flex items-start gap-2 mt-2"><input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="hr-future-shifts-ok" />{t("Cancel these shifts and continue", "បោះបង់វេនទាំងនេះ ហើយបន្ត")}</label>
+      <p className="text-xs text-gray-400 mt-1">{rosterNote("futureShifts", t)}</p>
+    </div>
+  );
 }
 
 /* ---------------- add / edit ---------------- */
@@ -145,9 +166,13 @@ export function AssignmentDialog({ t, isKhmer, meta, employee, mode, onClose, on
   const [date, setDate] = useState(meta.today);
   const [reason, setReason] = useState("");
   const minDate = employee.assignmentStart ? new Date(Date.parse(`${employee.assignmentStart}T00:00:00Z`) + 86400e3).toISOString().slice(0, 10) : undefined;
+  const [shifts, setShifts] = useState(null); // HR-2: the planned shifts the server found, until the person confirms
+  const [shiftsOk, setShiftsOk] = useState(false);
+  const flag = shifts && shiftsOk ? { cancelFutureShifts: true } : {};
+  useEffect(() => { setShifts(null); setShiftsOk(false); }, [cinema, date]); // the confirmation belongs to the list that was shown: a new branch or date asks again
   const { busy, error, submit } = useSubmit(t, () => (correcting
-    ? HrAPI.correct(employee.id, { cinemaId: branchValue(cinema), reason })
-    : HrAPI.transfer(employee.id, { cinemaId: branchValue(cinema), effectiveDate: date, reason })), onDone);
+    ? HrAPI.correct(employee.id, { cinemaId: branchValue(cinema), reason, ...flag })
+    : HrAPI.transfer(employee.id, { cinemaId: branchValue(cinema), effectiveDate: date, reason, ...flag })), onDone, setShifts);
   const ready = cinema !== "" && reason.trim().length >= (correcting ? 10 : 3) && (correcting || (date && date <= meta.today && (!minDate || date >= minDate)));
   const to = cinema === "head" ? null : meta.branches.find((b) => String(b.cinemaId) === cinema);
 
@@ -174,8 +199,9 @@ export function AssignmentDialog({ t, isKhmer, meta, employee, mode, onClose, on
               : t(`${branchName(employee.branch, t, isKhmer)} → ${branchName(to, t, isKhmer)} from ${date}.`, `${branchName(employee.branch, t, isKhmer)} → ${branchName(to, t, isKhmer)} ចាប់ពី ${date}។`)}
           </p>
         )}
+        {shifts && <FutureShifts t={t} info={shifts} ok={shiftsOk} setOk={setShiftsOk} />}
         <p className="text-xs text-gray-500">{note("history", t)}</p>
-        <Footer t={t} busy={busy} error={error} onClose={onClose} submitLabel={correcting ? t("Correct", "កែ") : t("Transfer", "ផ្ទេរ")} disabled={!ready} />
+        <Footer t={t} busy={busy} error={error} onClose={onClose} submitLabel={correcting ? t("Correct", "កែ") : t("Transfer", "ផ្ទេរ")} disabled={!ready || (!!shifts && !shiftsOk)} />
       </form>
     </Modal>
   );
@@ -218,7 +244,10 @@ export function EndDialog({ t, meta, employee, onClose, onDone }) {
   const [date, setDate] = useState(meta.today);
   const [reason, setReason] = useState("");
   const [sure, setSure] = useState(false);
-  const { busy, error, submit } = useSubmit(t, () => HrAPI.end(employee.id, { endDate: date, reason }), onDone);
+  const [shifts, setShifts] = useState(null); // HR-2: planned shifts after the last day, until the person confirms
+  const [shiftsOk, setShiftsOk] = useState(false);
+  useEffect(() => { setShifts(null); setShiftsOk(false); }, [date]);
+  const { busy, error, submit } = useSubmit(t, () => HrAPI.end(employee.id, { endDate: date, reason, ...(shifts && shiftsOk ? { cancelFutureShifts: true } : {}) }), onDone, setShifts);
   return (
     <Modal title={t("End employment", "បញ្ចប់ការងារ")} onClose={onClose} busy={busy}>
       <form onSubmit={submit} className="mt-4 space-y-3" data-testid="hr-end-form">
@@ -227,7 +256,8 @@ export function EndDialog({ t, meta, employee, onClose, onDone }) {
         <Field id="hr-end-date" label={t("Last day of employment", "ថ្ងៃចុងក្រោយនៃការងារ")}><input id="hr-end-date" type="date" className={input} value={date} min={employee.hireDate} max={meta.today} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field id="hr-end-reason" label={t("Reason", "មូលហេតុ")}><textarea id="hr-end-reason" data-autofocus className={input} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-1" data-testid="hr-end-sure" />{t("I understand this cannot be undone.", "ខ្ញុំយល់ថាមិនអាចត្រឡប់វិញបានទេ។")}</label>
-        <Footer t={t} busy={busy} error={error} onClose={onClose} submitLabel={t("End employment", "បញ្ចប់ការងារ")} disabled={!sure || reason.trim().length < 3 || !date} />
+        {shifts && <FutureShifts t={t} info={shifts} ok={shiftsOk} setOk={setShiftsOk} />}
+        <Footer t={t} busy={busy} error={error} onClose={onClose} submitLabel={t("End employment", "បញ្ចប់ការងារ")} disabled={!sure || reason.trim().length < 3 || !date || (!!shifts && !shiftsOk)} />
       </form>
     </Modal>
   );

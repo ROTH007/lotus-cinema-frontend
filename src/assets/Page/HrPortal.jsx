@@ -5,6 +5,7 @@ import { Loader2, Plus, Search } from "lucide-react";
 import { HrAPI } from "../../api/client";
 import EmployeeDetail from "./EmployeeDetail";
 import { EmployeeDialog } from "./HrDialogs";
+import RosterPanel from "./RosterPanel";
 import { DEPARTMENTS, PAGE_SIZE, STATUS, branchName, displayName, hrError, label, note, pages, statusLabel, warningShort } from "./hrShared";
 
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6 min-w-0";
@@ -20,6 +21,7 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [view, setView] = useState("employees"); // employees | roster (HR-2)
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState(null);
   const seq = useRef(0); // only the newest answer is shown
@@ -49,8 +51,15 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
 
   const priv = meta.canSeePrivate;
   const rows = data ? data.employees : [];
+  const tab = (key, text) => (
+    <button type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} data-testid={`hr-tab-${key}`}
+      className={`rounded-xl border px-4 py-2 text-sm font-semibold ${view === key ? "border-red-500/60 bg-red-600/25" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>{text}</button>
+  );
+  const tabs = <div className="flex gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}</div>;
+  if (view === "roster") return <div className="space-y-5" data-testid="hr-portal">{tabs}<RosterPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   return (
     <div className="space-y-5" lang={isKhmer ? "km" : "en"} data-testid="hr-portal">
+      {tabs}
       <div className="flex flex-wrap items-end gap-3">
         <div className="relative min-w-0 flex-1 basis-56">
           <Search className="w-4 h-4 absolute left-3 top-3 text-gray-500" aria-hidden="true" />

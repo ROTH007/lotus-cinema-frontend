@@ -87,6 +87,7 @@ export async function api(path, { method = "GET", body } = {}) {
     const err = new Error(data.error || "Something went wrong");
     err.status = res.status; // e.g. 429 from the coupon check
     err.code = data.code; // only some routes send one
+    err.data = data; // the rest of the answer (counts, per-row errors) for the screens that need it
     throw err;
   }
   return data;
@@ -254,6 +255,12 @@ export const HrAPI = {
   linkCandidates: (q) => api(`/hr/employees/link-candidates${hrQuery({ q })}`),
   link: (id, userId) => api(`/hr/employees/${id}/account-link`, { method: "POST", body: { userId } }),
   unlink: (id) => api(`/hr/employees/${id}/account-unlink`, { method: "POST", body: {} }),
+  // HR-2 rosters. saveShifts and cancelShifts are all-or-nothing and count as ONE write for the rate limit.
+  roster: (cinemaId, week) => api(`/hr/roster${hrQuery({ cinemaId, week })}`),
+  saveShifts: (shifts) => api(`/hr/roster/shifts`, { method: "POST", body: { shifts } }),
+  editShift: (id, b) => api(`/hr/shifts/${id}`, { method: "PUT", body: b }),
+  cancelShifts: (ids, reason) => api(`/hr/roster/shifts/cancel`, { method: "POST", body: { ids, reason } }),
+  copyWeek: (b) => api(`/hr/roster/copy`, { method: "POST", body: b }),
 };
 
 export const UsersAPI = {
