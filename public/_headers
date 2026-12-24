@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers (ignored by Vercel, which uses vercel.json). Vite copies this file into dist/.
+# Cloudflare response headers (Workers static assets; ignored by Vercel, which uses vercel.json). Vite copies this file into dist/.
 # Same security headers as vercel.json, minus the Vercel-only frame source.
 
 /*
@@ -9,12 +9,10 @@
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Content-Security-Policy-Report-Only: default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://accounts.google.com https://apis.google.com; connect-src 'self' https: wss:; frame-src https://accounts.google.com https://www.youtube.com; object-src 'none'; base-uri 'self'
 
-# TEST ONLY: keep the test site and Cloudflare's own *.pages.dev addresses out of search engines.
+# TEST ONLY: keep the test site and Cloudflare's own *.workers.dev addresses (the Worker and its version/preview URLs) out of search engines.
 # These rules name hosts on purpose. Do NOT put noindex under /* and do NOT add a robots.txt that disallows everything:
 # both would also apply to the official site (lotuscinema.online, www) when it is served from this project.
 https://test.lotuscinema.online/*
   X-Robots-Tag: noindex, nofollow
-https://:project.pages.dev/*
-  X-Robots-Tag: noindex, nofollow
-https://:version.:project.pages.dev/*
+https://:version.:subdomain.workers.dev/*
   X-Robots-Tag: noindex, nofollow

@@ -26,3 +26,4 @@ dist-ssr
 # local settings (Google client id etc.) - never commit
 .env
 .env.local
+.wrangler

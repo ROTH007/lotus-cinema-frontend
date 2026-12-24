@@ -1,0 +1,14 @@
+{
+  // Cloudflare Workers static assets (assets only, no Worker script) for the TEST site. Vercel ignores this file.
+  // The Worker name must match the Worker's name in the Cloudflare dashboard.
+  // compatibility_date only matters for Worker scripts; this one has none. An older date keeps every Wrangler version happy.
+  "name": "lotus-cinema-test",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // unknown paths (/movies/1, /manager ...) get index.html with 200, so React Router handles them
+    "not_found_handling": "single-page-application"
+  }
+  // No "routes" here on purpose: with routes, workers.dev is switched off by default. Add the custom domain
+  // test.lotuscinema.online in the dashboard (Settings > Domains & routes).
+}
