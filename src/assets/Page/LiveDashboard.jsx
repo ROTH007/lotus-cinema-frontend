@@ -51,12 +51,9 @@ export default function LiveDashboard({ t, isKhmer, role, onGo }) {
   return (
     <div className="space-y-5" lang={isKhmer ? "km" : "en"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold">{t("Live", "ផ្ទាល់")}</h2>
-          <p className="text-sm text-gray-400" data-testid="live-day">
-            {data ? t(`Today ${data.day} (Phnom Penh time) · updated ${updatedAt(data.generatedAt)}`, `ថ្ងៃនេះ ${data.day} (ម៉ោងភ្នំពេញ) · ធ្វើបច្ចុប្បន្នភាព ${updatedAt(data.generatedAt)}`) : t("Today, Phnom Penh time", "ថ្ងៃនេះ ម៉ោងភ្នំពេញ")}
-          </p>
-        </div>
+        <p className="text-sm text-gray-400" data-testid="live-day">
+          {data ? t(`Today ${data.day} (Phnom Penh time) · updated ${updatedAt(data.generatedAt)}`, `ថ្ងៃនេះ ${data.day} (ម៉ោងភ្នំពេញ) · ធ្វើបច្ចុប្បន្នភាព ${updatedAt(data.generatedAt)}`) : t("Today, Phnom Penh time", "ថ្ងៃនេះ ម៉ោងភ្នំពេញ")}
+        </p>
         <button type="button" onClick={manual} disabled={busy} className={`${link} flex items-center gap-2 text-sm`}>
           <RefreshCw className={`w-4 h-4 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />{t("Refresh", "ផ្ទុកឡើងវិញ")}
         </button>
@@ -90,6 +87,7 @@ export default function LiveDashboard({ t, isKhmer, role, onGo }) {
               <Heading icon={Globe} id="live-online">{t("Online bookings today", "ការកក់តាមអ៊ីនធឺណិតថ្ងៃនេះ")}</Heading>
               {!online ? <Unavailable t={t} /> : (
                 <>
+                  <p className="text-sm text-gray-300 mt-1" data-testid="live-online-basis">{t("Paid bookings grouped by booking creation date", "ការកក់ដែលបានបង់ ដាក់ជាក្រុមតាមកាលបរិច្ឆេទបង្កើតការកក់")}</p>
                   <div className="grid gap-3 sm:grid-cols-2 mt-3">
                     <Figure label={t("Paid revenue", "ចំណូលដែលបានបង់")} value={money(online.paidCents)} tone="text-emerald-300" sub={t(`${online.paidCount} confirmed and paid`, `${online.paidCount} បានបញ្ជាក់ និងបានបង់`)} />
                     <Figure label={t("Waiting for payment", "រង់ចាំការបង់ប្រាក់")} value={money(online.pendingPayment.cents)} tone="text-amber-300" sub={t(`${online.pendingPayment.count} bookings, not revenue yet`, `${online.pendingPayment.count} ការកក់ មិនទាន់ជាចំណូល`)} />

@@ -31,6 +31,7 @@ test("the notes say POS and online are separate and never added, that unavailabl
   assert.match(note("separate", en), /nothing is counted twice/);
   assert.match(note("online", en), /confirmed and paid/);
   assert.match(note("online", en), /pending are not revenue/);
+  assert.match(note("online", en), /day the booking was created/);
   assert.match(note("unavailable", en), /not zero/);
   assert.match(note("tills", en), /starts again from zero/);
   for (const k of Object.keys(NOTES)) assert.ok(KH.test(note(k, km)) && note(k, km) !== note(k, en), k);

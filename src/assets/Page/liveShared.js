@@ -30,7 +30,7 @@ export const SYSTEM_LEVEL = {
 export const NOTES = {
   separate: ["POS sales and online bookings are separate figures from separate systems. They are not added together, so nothing is counted twice.", "ការលក់ POS និងការកក់តាមអ៊ីនធឺណិតជាតួលេខដាច់ពីគ្នា មកពីប្រព័ន្ធផ្សេងគ្នា។ មិនបូកបញ្ចូលគ្នាទេ ដូច្នេះគ្មានអ្វីរាប់ពីរដងឡើយ។"],
   pos: ["POS cash sales made today; a refund counts on the day the cash went back.", "ការលក់សាច់ប្រាក់តាម POS នៅថ្ងៃនេះ។ ការសងប្រាក់រាប់នៅថ្ងៃដែលប្រាក់ត្រូវបានសង។"],
-  online: ["Counts bookings that are confirmed and paid, made today (Phnom Penh time). Payments still pending are not revenue yet and are shown apart.", "រាប់ការកក់ដែលបានបញ្ជាក់ និងបានបង់ប្រាក់ ដែលធ្វើនៅថ្ងៃនេះ (ម៉ោងភ្នំពេញ)។ ការបង់ប្រាក់ដែលនៅរង់ចាំមិនទាន់ជាចំណូលទេ ហើយបង្ហាញដោយឡែក។"],
+  online: ["Counts bookings that are confirmed and paid, dated by the day the booking was created (Phnom Penh time), not the day it was paid. Payments still pending are not revenue yet and are shown apart.", "រាប់ការកក់ដែលបានបញ្ជាក់ និងបានបង់ប្រាក់ តាមថ្ងៃដែលបង្កើតការកក់ (ម៉ោងភ្នំពេញ) មិនមែនថ្ងៃបង់ប្រាក់ទេ។ ការបង់ប្រាក់ដែលនៅរង់ចាំមិនទាន់ជាចំណូលទេ ហើយបង្ហាញដោយឡែក។"],
   tills: ["Till activity is kept in the server's memory and starts again from zero when it restarts. It shows requests, not connectivity.", "សកម្មភាពម៉ាស៊ីនលក់ត្រូវបានរក្សាទុកក្នុងអង្គចងចាំម៉ាស៊ីនមេ ហើយចាប់ផ្ដើមពីសូន្យឡើងវិញពេលវាចាប់ផ្ដើមឡើងវិញ។ វាបង្ហាញសំណើ មិនមែនការតភ្ជាប់ទេ។"],
   unavailable: ["Not available right now. This is not zero: the data could not be read.", "មិនអាចមើលបានឥឡូវនេះ។ នេះមិនមែនសូន្យទេ៖ មិនអាចអានទិន្នន័យបាន។"],
   screeningsLimit: ["Only the first 80 screenings are listed.", "បញ្ជីបង្ហាញត្រឹមការបញ្ចាំង ៨០ ដំបូងប៉ុណ្ណោះ។"],
