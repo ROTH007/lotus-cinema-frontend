@@ -9,10 +9,14 @@
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Content-Security-Policy-Report-Only: default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://accounts.google.com https://apis.google.com; connect-src 'self' https: wss:; frame-src https://accounts.google.com https://www.youtube.com; object-src 'none'; base-uri 'self'
 
-# TEST ONLY: keep the test site and Cloudflare's own *.workers.dev addresses (the Worker and its version/preview URLs) out of search engines.
+# TEST ONLY: keep the test site and Cloudflare's own addresses for it (*.workers.dev, and lotus-cinema-test.pages.dev with its preview URLs) out of search engines.
 # These rules name hosts on purpose. Do NOT put noindex under /* and do NOT add a robots.txt that disallows everything:
 # both would also apply to the official site (lotuscinema.online, www) when it is served from this project.
 https://test.lotuscinema.online/*
   X-Robots-Tag: noindex, nofollow
 https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex, nofollow
+https://lotus-cinema-test.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+https://:version.lotus-cinema-test.pages.dev/*
   X-Robots-Tag: noindex, nofollow

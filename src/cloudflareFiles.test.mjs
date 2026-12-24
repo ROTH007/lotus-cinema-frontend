@@ -39,10 +39,10 @@ test("_headers: every host gets the security headers; the same ones vercel.json 
   assert.match(all.headers["Content-Security-Policy-Report-Only"], /script-src 'self' https:\/\/accounts\.google\.com/);
 });
 
-test("_headers: no-index applies to the TEST host and *.workers.dev only; the official hosts and every other path stay indexable", () => {
+test("_headers: no-index applies to the TEST host, workers.dev and the test project's pages.dev addresses only; the official hosts and every other path stay indexable", () => {
   const rules = parse(fs.readFileSync(pub("_headers"), "utf8"));
   const noindex = rules.filter((r) => /noindex/i.test(r.headers["X-Robots-Tag"] || ""));
-  assert.deepEqual(noindex.map((r) => r.pattern).sort(), ["https://:version.:subdomain.workers.dev/*", "https://test.lotuscinema.online/*"]);
+  assert.deepEqual(noindex.map((r) => r.pattern).sort(), ["https://:version.:subdomain.workers.dev/*", "https://:version.lotus-cinema-test.pages.dev/*", "https://lotus-cinema-test.pages.dev/*", "https://test.lotuscinema.online/*"]);
   assert.ok(!rules.find((r) => r.pattern === "/*").headers["X-Robots-Tag"], "noindex must never be under /*");
   for (const r of rules) assert.ok(!/(^|\/\/)(www\.)?lotuscinema\.online/.test(r.pattern), `official host named: ${r.pattern}`);
   assert.ok(!fs.existsSync(pub("robots.txt")), "a robots.txt would apply to every host, the official site included");
