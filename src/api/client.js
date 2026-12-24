@@ -230,6 +230,13 @@ export const LiveAPI = {
   get: () => api(`/dashboard/live`),
 };
 
+// Telegram (Superadmin): send-only to one private admin chat, set up on the server. Never returns the token or the chat id.
+export const TelegramAPI = {
+  status: () => api(`/telegram/status`),
+  test: () => api(`/telegram/test`, { method: "POST", body: {} }),
+  report: () => api(`/telegram/report`, { method: "POST", body: {} }),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),

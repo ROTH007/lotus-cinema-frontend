@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Cpu, Database, Info, Loader2, MonitorSmartphone, RefreshCw, ShieldAlert, Store, XCircle } from "lucide-react";
 import { OpsAPI } from "../../api/client";
+import TelegramPanel from "./TelegramPanel";
 import {
   ACTIVITY_NOTE, ATTENTION, CONNECTION_NOTE, PROCESS_NOTE, REFRESH_MS, SEVERITY, TONE, age, eventName, healthChecks, kioskState, loadError, ms, overallTone, pct, tillActivity, uptime,
 } from "./systemStatusShared";
@@ -306,6 +307,8 @@ export default function SystemStatus({ t, isKhmer }) {
         )}
         <div className="mt-3"><Note>{t(ACTIVITY_NOTE[0], ACTIVITY_NOTE[1])}</Note></div>
       </section>
+
+      <TelegramPanel t={t} />
     </div>
   );
 }
