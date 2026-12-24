@@ -20,6 +20,7 @@ import {
   BadgePercent,
   MapPin,
   MonitorSmartphone,
+  Radio,
   Store,
 } from "lucide-react";
 import ManagerBanners from "./ManagerBanners";
@@ -37,10 +38,12 @@ import { saveError } from "./saveError";
 import ManagerShell from "./ManagerShell";
 import ManagerDashboard from "./ManagerDashboard";
 import PosAdmin from "./PosAdmin";
+import LiveDashboard from "./LiveDashboard";
 import { MotionConfig } from "framer-motion";
 
 const TABS = [
   { key: "dashboard", icon: LayoutDashboard, en: "Dashboard", km: "ផ្ទាំងគ្រប់គ្រង" },
+  { key: "live", icon: Radio, en: "Live", km: "ផ្ទាល់" },
   { key: "movies", icon: Clapperboard, en: "Movies", km: "ភាពយន្ត" },
   { key: "banner", icon: GalleryHorizontal, en: "Banner", km: "បដា" },
   { key: "popup", icon: Megaphone, en: "Popup", km: "ផុបអាប់" },
@@ -105,6 +108,7 @@ export default function Manager() {
     <MotionConfig reducedMotion="user">
       <ManagerShell tabs={tabs} tab={shownTab} setTab={setTab} user={user} t={t} branchLabel={label}>
         {shownTab === "dashboard" && <ManagerDashboard t={t} />}
+        {shownTab === "live" && <LiveDashboard t={t} isKhmer={isKhmer} role={user?.role} onGo={setTab} />}
         {shownTab === "movies" && <Movies t={t} />}
         {shownTab === "banner" && <ManagerBanners t={t} />}
         {shownTab === "popup" && <ManagerPopups t={t} />}

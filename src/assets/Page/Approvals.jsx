@@ -10,6 +10,7 @@ import { ACTION_LABEL, closureError, splitRequests, formatWhen, branchSummary } 
 import { filterHistory, pageOf } from "./superadminHistory";
 import { SECTIONS } from "./superadminSections";
 import SuperadminShell, { ConfirmDialog } from "./SuperadminShell";
+import LiveDashboard from "./LiveDashboard";
 import StatusBadge from "./StatusBadge";
 import ManagerAccess from "./ManagerAccess";
 import SuperadminOverview from "./SuperadminOverview";
@@ -218,6 +219,8 @@ export default function Approvals() {
         <ManagerAccess t={t} branches={branches} currentUserId={user?.id} />
       ) : section === "pos" ? (
         <PosAdmin t={t} isKhmer={isKhmer} />
+      ) : section === "live" ? (
+        <LiveDashboard t={t} isKhmer={isKhmer} role={user?.role} onGo={go} />
       ) : section === "status" ? (
         <SystemStatus t={t} isKhmer={isKhmer} />
       ) : !requests ? (

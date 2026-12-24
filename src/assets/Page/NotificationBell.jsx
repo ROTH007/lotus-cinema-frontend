@@ -1,11 +1,12 @@
 // The notification bell for staff headers (Superadmin, Manager, POS). The server derives the list (GET /api/notifications); this
 // component only asks, shows and remembers what was looked at, in this browser, per user and per event.
-// It asks once a minute, and only while the tab is visible, online and used in the last 10 minutes: an open idle tab costs nothing.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+// It polls through useVisiblePoll: once a minute, only while the tab is visible, online and used in the last 10 minutes.
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Bell, CheckCheck, Info, Loader2 } from "lucide-react";
 import { NotificationsAPI } from "../../api/client";
 import { age, loadError } from "./systemStatusShared";
-import { IDLE_MS, POLL_MS, TONE, describe, loadRead, markRead, nextDelay, prune, shouldPoll, summary, targetFor } from "./notificationsShared";
+import { TONE, describe, loadRead, markRead, prune, summary, targetFor } from "./notificationsShared";
+import useVisiblePoll from "./useVisiblePoll";
 
 export default function NotificationBell({ user, t, onGo, buttonClass = "", align = "right" }) {
   const userId = Number(user?.id ?? user?.user_id ?? user?.userId);
@@ -16,46 +17,14 @@ export default function NotificationBell({ user, t, onGo, buttonClass = "", alig
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState(() => loadRead(userId, window.localStorage));
   const box = useRef(null);
-  const state = useRef({ failures: 0, lastActiveAt: Date.now(), halted: false, fetchedAt: 0 }) // halted: signed out, stop asking;
-
-  const refresh = useCallback(async () => {
-    try {
-      const r = await NotificationsAPI.list();
-      state.current.failures = 0;
-      state.current.fetchedAt = Date.now();
-      setData(r);
-      setError(null);
-      setRead((cur) => prune(cur, r.items)); // forget old entries; what is still listed keeps its read mark
-    } catch (e) {
-      if (e.status === 401 || e.status === 403) state.current.halted = true; // signed out or not a staff role: stop asking
-      state.current.failures += 1;
-      setError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // polling: a timer that only asks when the tab is visible, online and recently used
-  useEffect(() => {
-    if (!Number.isInteger(userId) || userId <= 0) return undefined;
-    const s = state.current;
-    s.halted = false;
-    let cancelled = false; // this effect run only: a second run (React StrictMode, or a new user) never revives an old loop
-    let timer;
-    const ready = () => shouldPoll({ visible: document.visibilityState === "visible", online: navigator.onLine !== false, lastActiveAt: s.lastActiveAt });
-    const tick = async () => {
-      if (!cancelled && !s.halted && ready()) await refresh();
-      if (!cancelled && !s.halted) timer = setTimeout(tick, nextDelay(s.failures));
-    };
-    const touch = () => { const wasIdle = Date.now() - s.lastActiveAt >= IDLE_MS; s.lastActiveAt = Date.now(); if (wasIdle && !cancelled && !s.halted && Date.now() - s.fetchedAt > POLL_MS / 2) refresh(); };
-    const onVisible = () => { if (document.visibilityState === "visible" && !cancelled && !s.halted && Date.now() - s.fetchedAt > POLL_MS / 2) refresh(); };
-    const events = ["pointerdown", "keydown", "scroll", "touchstart"];
-    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", onVisible);
-    tick();
-    return () => { cancelled = true; clearTimeout(timer); events.forEach((e) => window.removeEventListener(e, touch)); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("online", onVisible); };
-  }, [userId, refresh]);
+  // polling: the shared visible-tab poller (once a minute, only while visible, online and recently used)
+  const refresh = useVisiblePoll({
+    ask: NotificationsAPI.list,
+    onData: (r) => { setData(r); setError(null); setLoading(false); setRead((cur) => prune(cur, r.items)); }, // forget old entries; what is still listed keeps its read mark
+    onError: (e) => { setError(e); setLoading(false); },
+    enabled: Number.isInteger(userId) && userId > 0,
+    key: userId,
+  });
 
   // a different signed-in user in the same browser has their own read state
   useEffect(() => { setRead(loadRead(userId, window.localStorage)); setData(null); setLoading(true); }, [userId]);

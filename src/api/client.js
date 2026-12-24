@@ -225,6 +225,11 @@ export const NotificationsAPI = {
   list: () => api(`/notifications`),
 };
 
+// Live dashboard: today's POS, online bookings, screenings, branches, operations (read-only; a branch manager gets only their cinema).
+export const LiveAPI = {
+  get: () => api(`/dashboard/live`),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),
