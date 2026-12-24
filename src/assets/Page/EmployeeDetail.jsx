@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Loader2, UserCog } from "lucide-react";
 import { HrAPI } from "../../api/client";
+import CardPanel from "./CardPanel";
 import { AssignmentDialog, EmployeeDialog, EndDialog, LinkDialog } from "./HrDialogs";
 import { ACCOUNT_ROLE, ACCOUNT_STATUS, DEPARTMENTS, STATUS, TYPES, branchName, displayName, hrError, label, note, statusLabel, warningText } from "./hrShared";
 import { formatShop } from "./posShared";
@@ -123,6 +124,8 @@ export default function EmployeeDetail({ id, meta, t, isKhmer, role, onBack, onC
           {priv && <p className="text-xs text-gray-500 mt-3">{note("history", t)}</p>}
         </section>
       </div>
+
+      {priv && <CardPanel t={t} emp={emp} canEdit={canEdit} onChanged={onChanged} />}
 
       {priv && (
         <div className="grid gap-5 lg:grid-cols-2">

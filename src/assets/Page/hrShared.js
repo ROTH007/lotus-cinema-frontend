@@ -72,6 +72,17 @@ const MSG = {
   OPEN_ATTENDANCE: ["This person is still checked in. Check them out (or correct the record) before ending the employment.", "បុគ្គលនេះនៅតែបានចូលនៅឡើយ។ សូមឱ្យគេចេញ (ឬកែកំណត់ត្រា) មុនបញ្ចប់ការងារ។"],
   HAS_ATTENDANCE: ["Someone has already checked in to this shift. Correct the attendance instead of changing the plan.", "មានអ្នកបានចូលក្នុងវេននេះរួចហើយ។ សូមកែវត្តមានជំនួសឱ្យការកែផែនការ។"],
   OUT_OF_SCOPE: ["That is outside your cinema.", "នោះនៅក្រៅរោងភាពយន្តរបស់អ្នក។"],
+  CARD_EXISTS: ["This person already has a card. Reissue it to replace it.", "បុគ្គលនេះមានប័ណ្ណរួចហើយ។ សូមចេញប័ណ្ណថ្មីជំនួស។"],
+  NO_CARD: ["This person has no active card.", "បុគ្គលនេះមិនមានប័ណ្ណដែលកំពុងប្រើទេ។"],
+  PHOTO_REQUIRED: ["Add the employee's photo first: the card shows it.", "សូមបន្ថែមរូបថតនិយោជិតជាមុនសិន ព្រោះប័ណ្ណបង្ហាញរូបថត។"],
+  CARD_NOT_CONFIGURED: ["Employee cards are not configured on this server yet. Ask the system owner.", "ប័ណ្ណនិយោជិតមិនទាន់បានរៀបចំលើម៉ាស៊ីនមេនេះទេ។ សូមទាក់ទងម្ចាស់ប្រព័ន្ធ។"],
+  CARDS_NOT_SET_UP: ["Employee cards are not set up on this database yet. The owner runs the HR-4a SQL first.", "ប័ណ្ណនិយោជិតមិនទាន់បានរៀបចំលើមូលដ្ឋានទិន្នន័យនេះទេ។ ម្ចាស់ត្រូវដំណើរការ SQL HR-4a ជាមុន។"],
+  BAD_IMAGE: ["That file is not a usable picture. Use a normal JPG, PNG or WebP photo.", "ឯកសារនោះមិនមែនជារូបភាពដែលប្រើបានទេ។ សូមប្រើរូបថត JPG, PNG ឬ WebP ធម្មតា។"],
+  BAD_IMAGE_TYPE: ["Only JPG, PNG or WebP photos are allowed (not animated).", "អនុញ្ញាតតែរូបថត JPG, PNG ឬ WebP ប៉ុណ្ណោះ (មិនមែនរូបមានចលនា)។"],
+  IMAGE_TOO_SMALL: ["The photo is too small. Use a clearer one (at least 200 pixels on each side).", "រូបថតតូចពេក។ សូមប្រើរូបថតច្បាស់ជាងនេះ (យ៉ាងតិច ២០០ ភីកសែលនៅមួយជ្រុង)។"],
+  IMAGE_TOO_LARGE: ["The photo file is too large. Choose a smaller picture.", "ឯកសាររូបថតធំពេក។ សូមជ្រើសរូបភាពតូចជាងនេះ។"],
+  NO_IMAGE: ["No picture was received.", "មិនទទួលបានរូបភាពទេ។"],
+  NO_PHOTO: ["This person has no photo yet.", "បុគ្គលនេះមិនទាន់មានរូបថតទេ។"],
   USE_END: ["Use \"End employment\" to end an employment.", "សូមប្រើ «បញ្ចប់ការងារ» ដើម្បីបញ្ចប់ការងារ។"],
 };
 // what the person is told when a call failed; BAD_INPUT carries the server's own sentence

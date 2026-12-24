@@ -240,6 +240,21 @@ export const TelegramAPI = {
 
 // HR portal (HR-1): employee profiles and branch assignments. HR and Superadmin write and see private fields; a manager reads a roster of their cinema.
 const hrQuery = (o) => { const p = new URLSearchParams(); Object.entries(o || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "") p.set(k, v); }); const s = p.toString(); return s ? `?${s}` : ""; };
+// Binary calls (the private employee photo): a PUT of the picture bytes, a GET that returns the picture as a Blob. Errors look exactly like api() errors.
+async function apiBinary(path, { method = "GET", body, json = false } = {}) {
+  const headers = {};
+  if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
+  if (body) headers["Content-Type"] = body.type || "application/octet-stream";
+  const res = await fetch(`${API_BASE}/api${path}`, { method, headers, body });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const err = new Error(data.error || "Something went wrong");
+    err.status = res.status; err.code = data.code; err.data = data;
+    throw err;
+  }
+  return json ? res.json() : res.blob();
+}
+
 export const HrAPI = {
   meta: () => api(`/hr/meta`),
   list: (filters) => api(`/hr/employees${hrQuery(filters)}`),
@@ -268,6 +283,14 @@ export const HrAPI = {
   excuse: (shiftId, reason) => api(`/hr/attendance/excuse`, { method: "POST", body: { shiftId, reason } }),
   correctAttendance: (shiftId, b) => api(`/hr/attendance/shifts/${shiftId}`, { method: "PUT", body: b }),
   voidAttendance: (id, b) => api(`/hr/attendance/${id}/void`, { method: "POST", body: b }),
+  // HR-4a cards and private photos. The QR token is in the answer to issueCard / reissueCard ONLY: keep it in memory, never in storage, never in a URL, never logged.
+  card: (id) => api(`/hr/employees/${id}/card`),
+  issueCard: (id) => api(`/hr/employees/${id}/card`, { method: "POST", body: {} }),
+  reissueCard: (id, reason) => api(`/hr/employees/${id}/card/reissue`, { method: "POST", body: { reason } }),
+  revokeCard: (id, reason) => api(`/hr/employees/${id}/card/revoke`, { method: "POST", body: { reason } }),
+  cardPrinted: (id, layout) => api(`/hr/employees/${id}/card/printed`, { method: "POST", body: { layout } }),
+  photo: (id) => apiBinary(`/hr/employees/${id}/photo`),
+  uploadPhoto: (id, blob) => apiBinary(`/hr/employees/${id}/photo`, { method: "PUT", body: blob, json: true }),
 };
 
 export const UsersAPI = {
