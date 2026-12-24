@@ -199,6 +199,7 @@ export const PosAPI = {
   },
   sale: (id) => api(`/pos/sales/${id}`),
   report: (params = {}) => api(`/pos/reports/summary${qs(params)}`),
+  dailyClose: (params = {}) => api(`/pos/reports/daily-close${qs(params)}`),
   // Voids (routes/posVoid.js): the cashier asks and confirms the cash refund; a manager or Superadmin decides.
   askVoid: (saleId, reason) => api(`/pos/sales/${saleId}/void-requests`, { method: "POST", body: { reason } }),
   voidRequests: (params = {}) => api(`/pos/void-requests${qs(params)}`),

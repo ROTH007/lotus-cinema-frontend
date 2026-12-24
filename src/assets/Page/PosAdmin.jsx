@@ -10,6 +10,7 @@ import { REQUEST_STATUS, SALE_VOID, approverActions, sortQueue, timeLeft, voidEr
 import { Modal, NoteDialog, ReassignDialog, SlipDialog, btnGhost, btnRed } from "./PosVoidDialogs";
 import { RequestBadge } from "./PosVoids";
 import PosReceipt from "./PosReceipt";
+import DailyClose, { ReportTable, Stat } from "./PosDailyClose";
 
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6";
 const field = "min-h-11 rounded-xl bg-[#0B0E17] border border-white/15 px-3 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500";
@@ -18,6 +19,7 @@ const SUBS = [
   { key: "history", en: "Void history", km: "ប្រវត្តិលុប" },
   { key: "sales", en: "Sales", km: "ការលក់" },
   { key: "report", en: "Report", km: "របាយការណ៍" },
+  { key: "close", en: "Daily close", km: "របាយការណ៍ចុងថ្ងៃ" },
 ];
 const HISTORY_STATUS = ["COMPLETED", "REJECTED", "CANCELLED", "REVOKED", "EXPIRED", "WITHDRAWN"];
 const PAGE = 15;
@@ -285,26 +287,6 @@ function Report({ t, cinemaId }) {
     }
   }, [from, to, cinemaId, t]);
   useEffect(() => { load(); }, [load]);
-  const Stat = ({ label, value, sub, tone }) => (
-    <div className="rounded-xl border border-white/10 bg-[#0B0E17] p-4">
-      <p className="text-xs uppercase tracking-wide text-gray-400">{label}</p>
-      <p className={`text-3xl font-extrabold mt-1 ${tone || ""}`}>{value}</p>
-      {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
-    </div>
-  );
-  const Table = ({ title, head, rows }) => (
-    <div className="mt-6">
-      <h3 className="font-bold mb-2">{title}</h3>
-      {rows.length === 0 ? <p className="text-sm text-gray-400">{t("Nothing in this range.", "គ្មានអ្វីក្នុងចន្លោះនេះទេ។")}</p> : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-[14px] text-left min-w-[520px]">
-            <thead className="text-xs uppercase tracking-wide text-gray-400"><tr>{head.map((h, i) => <th key={h} scope="col" className={`py-2 pr-3 font-semibold ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-            <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-white/10">{r.map((c, i) => <td key={i} className={`py-2 pr-3 ${i ? "text-right" : "font-semibold"}`}>{c}</td>)}</tr>)}</tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
   return (
     <section aria-labelledby="report-title" className={card}>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -327,11 +309,11 @@ function Report({ t, cinemaId }) {
               {rep.voidedAfterRange.count > 0 && <li>{t(`${rep.voidedAfterRange.count} sales in this range (${money(rep.voidedAfterRange.cents)}) were refunded later, after ${to}.`, `${rep.voidedAfterRange.count} ការលក់ក្នុងចន្លោះនេះ (${money(rep.voidedAfterRange.cents)}) ត្រូវបានសងនៅពេលក្រោយ បន្ទាប់ពី ${to}។`)}</li>}
             </ul>
           )}
-          <Table title={t("By day", "តាមថ្ងៃ")} head={[t("Day", "ថ្ងៃ"), t("Sales", "ការលក់"), t("Gross", "សរុប"), t("Voids", "ការលុប"), t("Net", "សុទ្ធ")]}
+          <ReportTable t={t} title={t("By day", "តាមថ្ងៃ")} head={[t("Day", "ថ្ងៃ"), t("Sales", "ការលក់"), t("Gross", "សរុប"), t("Voids", "ការលុប"), t("Net", "សុទ្ធ")]}
             rows={rep.byDay.map((d) => [d.day, d.salesCount, money(d.grossCents), `− ${money(d.voidCents)}`, money(d.netCents)])} />
-          <Table title={t("By item", "តាមទំនិញ")} head={[t("Item", "ទំនិញ"), t("Sold", "លក់"), t("Voided", "លុប"), t("Net qty", "ចំនួនសុទ្ធ"), t("Net", "សុទ្ធ")]}
+          <ReportTable t={t} title={t("By item", "តាមទំនិញ")} head={[t("Item", "ទំនិញ"), t("Sold", "លក់"), t("Voided", "លុប"), t("Net qty", "ចំនួនសុទ្ធ"), t("Net", "សុទ្ធ")]}
             rows={rep.byItem.map((i) => [i.name, i.soldQuantity, i.voidedQuantity, i.netQuantity, money(i.netCents)])} />
-          <Table title={t("By cashier", "តាមអ្នកគិតលុយ")} head={[t("Cashier", "អ្នកគិតលុយ"), t("Sales", "ការលក់"), t("Gross", "សរុប"), t("Voids", "ការលុប"), t("Net", "សុទ្ធ")]}
+          <ReportTable t={t} title={t("By cashier", "តាមអ្នកគិតលុយ")} head={[t("Cashier", "អ្នកគិតលុយ"), t("Sales", "ការលក់"), t("Gross", "សរុប"), t("Voids", "ការលុប"), t("Net", "សុទ្ធ")]}
             rows={rep.byCashier.map((c) => [c.username, c.salesCount, money(c.grossCents), `− ${money(c.voidCents)}`, money(c.netCents)])} />
         </>
       )}
@@ -412,6 +394,8 @@ export default function PosAdmin({ t, isKhmer }) {
         <History t={t} cinemaId={cinemaId} label={labelHere} onSlip={openSlip} />
       ) : sub === "sales" ? (
         <Sales t={t} isKhmer={isKhmer} cinemaId={cinemaId} label={labelHere} onSlip={openSlip} />
+      ) : sub === "close" ? (
+        <DailyClose t={t} cinemaId={cinemaId} />
       ) : (
         <Report t={t} cinemaId={cinemaId} />
       )}
