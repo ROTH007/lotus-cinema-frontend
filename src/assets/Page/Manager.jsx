@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Briefcase,
   Loader2,
   DollarSign,
   Users,
@@ -39,6 +40,7 @@ import ManagerShell from "./ManagerShell";
 import ManagerDashboard from "./ManagerDashboard";
 import PosAdmin from "./PosAdmin";
 import LiveDashboard from "./LiveDashboard";
+import HrPortal from "./HrPortal";
 import { MotionConfig } from "framer-motion";
 
 const TABS = [
@@ -56,6 +58,7 @@ const TABS = [
   { key: "reports", icon: BarChart3, en: "Reports", km: "របាយការណ៍" },
   { key: "kiosks", icon: MonitorSmartphone, en: "Kiosks", km: "ម៉ាស៊ីនសេវាខ្លួនឯង" },
   { key: "pos", icon: Store, en: "POS", km: "ម៉ាស៊ីនលក់" },
+  { key: "staff", icon: Briefcase, en: "Staff", km: "បុគ្គលិក" },
 ];
 
 export default function Manager() {
@@ -108,6 +111,7 @@ export default function Manager() {
     <MotionConfig reducedMotion="user">
       <ManagerShell tabs={tabs} tab={shownTab} setTab={setTab} user={user} t={t} branchLabel={label}>
         {shownTab === "dashboard" && <ManagerDashboard t={t} />}
+        {shownTab === "staff" && <HrPortal t={t} isKhmer={isKhmer} role={user?.role} />}
         {shownTab === "live" && <LiveDashboard t={t} isKhmer={isKhmer} role={user?.role} onGo={setTab} />}
         {shownTab === "movies" && <Movies t={t} />}
         {shownTab === "banner" && <ManagerBanners t={t} />}

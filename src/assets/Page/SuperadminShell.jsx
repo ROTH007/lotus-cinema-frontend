@@ -6,10 +6,10 @@ import { SECTIONS } from "./superadminSections";
 import NotificationBell from "./NotificationBell";
 
 
-function Nav({ active, onPick, collapsed, t, onNavigate }) {
+function Nav({ active, onPick, collapsed, t, onNavigate, sections }) {
   return (
     <nav aria-label={t("Superadmin sections", "ផ្នែកសុបើរអេដមីន")} className="flex-1 overflow-y-auto p-3 space-y-1">
-      {SECTIONS.map((s) => {
+      {sections.map((s) => {
         const Icon = s.icon;
         const on = active === s.key;
         return (
@@ -33,7 +33,7 @@ function Nav({ active, onPick, collapsed, t, onNavigate }) {
   );
 }
 
-export default function SuperadminShell({ active, onPick, title, t, isKhmer, toggleLanguage, user, onLogout, children }) {
+export default function SuperadminShell({ active, onPick, title, t, isKhmer, toggleLanguage, user, onLogout, children, sections = SECTIONS, roleLabel = ["Superadmin", "សុបើរអេដមីន"], bell = true }) {
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1280);
   const [drawer, setDrawer] = useState(false);
 
@@ -50,7 +50,7 @@ export default function SuperadminShell({ active, onPick, title, t, isKhmer, tog
       {!collapsed && (
         <div className="leading-tight min-w-0">
           <p className="font-semibold truncate">Lotus Cinema</p>
-          <p className="text-xs text-red-400">{t("Superadmin", "សុបើរអេដមីន")}</p>
+          <p className="text-xs text-red-400">{t(roleLabel[0], roleLabel[1])}</p>
         </div>
       )}
     </div>
@@ -61,7 +61,7 @@ export default function SuperadminShell({ active, onPick, title, t, isKhmer, tog
       {/* Desktop and tablet sidebar */}
       <aside className={`hidden md:flex fixed inset-y-0 left-0 z-30 flex-col bg-[#0B0E17] border-r border-white/10 transition-[width] duration-200 ${collapsed ? "w-[72px]" : "w-64"}`}>
         {brand}
-        <Nav active={active} onPick={onPick} collapsed={collapsed} t={t} />
+        <Nav active={active} onPick={onPick} collapsed={collapsed} t={t} sections={sections} />
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
@@ -85,7 +85,7 @@ export default function SuperadminShell({ active, onPick, title, t, isKhmer, tog
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
-            <Nav active={active} onPick={onPick} collapsed={false} t={t} onNavigate={() => setDrawer(false)} />
+            <Nav active={active} onPick={onPick} collapsed={false} t={t} sections={sections} onNavigate={() => setDrawer(false)} />
           </aside>
         </div>
       )}
@@ -99,9 +99,9 @@ export default function SuperadminShell({ active, onPick, title, t, isKhmer, tog
             <h1 className="text-xl sm:text-[28px] font-bold leading-tight truncate flex-1 min-w-0">{title}</h1>
             <div className="hidden sm:flex items-center gap-2 text-sm text-gray-300 min-w-0">
               <span className="truncate max-w-[180px]">{user?.username}</span>
-              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-500/15 text-red-300">{t("Superadmin", "សុបើរអេដមីន")}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-500/15 text-red-300">{t(roleLabel[0], roleLabel[1])}</span>
             </div>
-            <NotificationBell user={user} t={t} onGo={onPick} />
+            {bell && <NotificationBell user={user} t={t} onGo={onPick} />}
             <button
               type="button"
               onClick={toggleLanguage}

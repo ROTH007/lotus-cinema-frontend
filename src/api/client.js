@@ -237,6 +237,25 @@ export const TelegramAPI = {
   report: () => api(`/telegram/report`, { method: "POST", body: {} }),
 };
 
+// HR portal (HR-1): employee profiles and branch assignments. HR and Superadmin write and see private fields; a manager reads a roster of their cinema.
+const hrQuery = (o) => { const p = new URLSearchParams(); Object.entries(o || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "") p.set(k, v); }); const s = p.toString(); return s ? `?${s}` : ""; };
+export const HrAPI = {
+  meta: () => api(`/hr/meta`),
+  list: (filters) => api(`/hr/employees${hrQuery(filters)}`),
+  get: (id) => api(`/hr/employees/${id}`),
+  create: (b) => api(`/hr/employees`, { method: "POST", body: b }),
+  update: (id, b) => api(`/hr/employees/${id}`, { method: "PUT", body: b }),
+  setStatus: (id, status) => api(`/hr/employees/${id}/status`, { method: "POST", body: { status } }),
+  end: (id, b) => api(`/hr/employees/${id}/end`, { method: "POST", body: b }),
+  transfer: (id, b) => api(`/hr/employees/${id}/assignments`, { method: "POST", body: b }),
+  correct: (id, b) => api(`/hr/employees/${id}/assignments/correct`, { method: "POST", body: b }),
+  assignments: (id) => api(`/hr/employees/${id}/assignments`),
+  history: (id) => api(`/hr/employees/${id}/history`),
+  linkCandidates: (q) => api(`/hr/employees/link-candidates${hrQuery({ q })}`),
+  link: (id, userId) => api(`/hr/employees/${id}/account-link`, { method: "POST", body: { userId } }),
+  unlink: (id) => api(`/hr/employees/${id}/account-unlink`, { method: "POST", body: {} }),
+};
+
 export const UsersAPI = {
   managers: () => api(`/users/managers`),
   setCinema: (id, cinemaId) => api(`/users/${id}/cinema`, { method: "PUT", body: { cinemaId } }),

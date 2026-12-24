@@ -15,7 +15,7 @@ export const nextDelay = (failures) => Math.min(POLL_MS * 2 ** Math.max(0, failu
 
 // ---- where an item leads: the section the server names, as this role's own screen calls it
 const TARGET = {
-  SUPERADMIN: { POS_VOIDS: "pos", CLOSURES: "approvals", SYSTEM_STATUS: "status" },
+  SUPERADMIN: { POS_VOIDS: "pos", CLOSURES: "approvals", SYSTEM_STATUS: "status", ACCESS: "access" },
   MANAGER: { POS_VOIDS: "pos", MY_CLOSURES: "locations" },
   POS_STAFF: { POS_VOIDS: "voids" },
 };
@@ -47,6 +47,7 @@ export function describe(item, t) {
     case "VOID_REFUND_READY": return { title: t("Refund approved: hand back the cash", "បានយល់ព្រម៖ សូមសងប្រាក់វិញ"), detail: `${t(`Receipt${receipt(p)}`, `បង្កាន់ដៃ${receipt(p)}`)}${p.reassigned ? ` · ${t("handed to you by a manager", "ប្រគល់ឱ្យអ្នកដោយអ្នកគ្រប់គ្រង")}` : ""}` };
     case "VOID_REASSIGNED_AWAY": return { title: t("Your approved refund was handed to another cashier", "ការសងប្រាក់ដែលបានយល់ព្រមត្រូវបានប្រគល់ឱ្យអ្នកលក់ម្នាក់ទៀត"), detail: t(`Receipt${receipt(p)}. Nothing for you to do.`, `បង្កាន់ដៃ${receipt(p)}។ អ្នកមិនចាំបាច់ធ្វើអ្វីទេ។`) };
     case "VOID_DECIDED": { const o = OUTCOME[p.outcome] || { en: "changed", km: "បានផ្លាស់ប្ដូរ" }; return { title: t(`Your void request ${o.en}`, `សំណើលុបរបស់អ្នក ${o.km}`), detail: t(`Receipt${receipt(p)}`, `បង្កាន់ដៃ${receipt(p)}`) }; }
+    case "HR_ACCOUNT_STILL_ACTIVE": return { title: t(`Employee ${p.employeeNo} has left but the account is still active`, `និយោជិត ${p.employeeNo} បានចាកចេញ ប៉ុន្តែគណនីនៅតែសកម្ម`), detail: t("Deactivate the account in Manager Access.", "សូមបិទគណនីក្នុង សិទ្ធិអ្នកគ្រប់គ្រង។") };
     case "CLOSURE_REQUEST_PENDING": return { title: t("A branch request is waiting for your decision", "សំណើរបស់សាខាកំពុងរង់ចាំការសម្រេចរបស់អ្នក"), detail: `${p.branch} · ${closureWhat(p.action, t)}` };
     case "CLOSURE_DECIDED": return { title: p.outcome === "APPROVED" ? t("Your branch request was approved", "សំណើសាខារបស់អ្នកត្រូវបានអនុម័ត") : t("Your branch request was rejected", "សំណើសាខារបស់អ្នកត្រូវបានបដិសេធ"), detail: `${p.branch} · ${closureWhat(p.action, t)}` };
     default: {

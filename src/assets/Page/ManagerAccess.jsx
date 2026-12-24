@@ -8,11 +8,11 @@ import { AccountActions, LifecycleDialog, TemporaryPasswordDialog, AccountHistor
 import { STATUS_BADGE, STATUS_FILTERS, actionsFor, passwordProblem, accountMessage, MIN_PASSWORD, MAX_PASSWORD } from "./accountShared";
 
 // Temporary home for till accounts, until the HR Portal exists.
-const roleLabel = (r, t) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន") })[r] || r;
+const roleLabel = (r, t) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), HR: t("HR officer", "មន្ត្រីធនធានមនុស្ស"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន") })[r] || r;
 import { ConfirmDialog } from "./SuperadminShell";
 
-const ROLE_OPTIONS = ["MANAGER", "TICKET_STAFF", "POS_STAFF", "CUSTOMER"];
-const CREATE_ROLES = ["MANAGER", "TICKET_STAFF", "POS_STAFF"];
+const ROLE_OPTIONS = ["MANAGER", "TICKET_STAFF", "POS_STAFF", "HR", "CUSTOMER"];
+const CREATE_ROLES = ["MANAGER", "TICKET_STAFF", "POS_STAFF", "HR"];
 const ALL = ""; // select value for "all cinemas" (head manager)
 const fieldCls = "w-full min-h-11 rounded-xl bg-[#0B0E17] border border-white/15 px-3 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-50";
 const btn = "min-h-11 px-4 rounded-xl text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40 disabled:cursor-not-allowed";
@@ -44,7 +44,7 @@ export default function ManagerAccess({ t, branches, currentUserId }) {
 
   const options = cinemaOptions(branches);
   const labelOf = (id) => options.find((o) => o.id === id)?.label || `#${id}`;
-  const roleName = (r) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន"), SUPERADMIN: t("Superadmin", "សុបើរអេដមីន") })[r] || r;
+  const roleName = (r) => ({ MANAGER: t("Manager", "អ្នកគ្រប់គ្រង"), HR: t("HR officer", "មន្ត្រីធនធានមនុស្ស"), TICKET_STAFF: t("Ticket staff", "បុគ្គលិកលក់សំបុត្រ"), POS_STAFF: t("POS staff (till)", "បុគ្គលិកម៉ាស៊ីនលក់"), CUSTOMER: t("Customer", "អតិថិជន"), SUPERADMIN: t("Superadmin", "សុបើរអេដមីន") })[r] || r;
   const current = (u) => ({ role: u.role, cinema: u.cinemaId == null ? ALL : String(u.cinemaId) });
   const valueOf = (u) => draft[u.id] || current(u);
   const changed = (u) => {

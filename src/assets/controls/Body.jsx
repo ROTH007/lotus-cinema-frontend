@@ -17,6 +17,7 @@ import MyBookings from "../Page/MyBookings";
 import Manager from "../Page/Manager";
 import Approvals from "../Page/Approvals";
 import Pos from "../Page/Pos";
+import Hr from "../Page/Hr";
 import ChangePassword from "../Page/ChangePassword";
 import { useAuth } from "../../context/AuthContext";
 import SnackPage from "../Page/SnackPage";
@@ -32,7 +33,7 @@ const KioskChrome = KIOSK_ENABLED ? HideOnKiosk : React.Fragment; // Navbar/Foot
 // The Superadmin page and the staff till have their own frames, so the customer navbar and footer step aside there.
 function CustomerChrome({ children }) {
   const { pathname } = useLocation();
-  return pathname.startsWith("/approvals") || pathname.startsWith("/pos") ? null : children;
+  return pathname.startsWith("/approvals") || pathname.startsWith("/pos") || pathname.startsWith("/hr") ? null : children;
 }
 
 // A session that started with a temporary password may only replace it: every other address goes to that screen.
@@ -81,6 +82,7 @@ function Body() {
             <Route path="/manager" element={<Manager />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/pos" element={<Pos />} />
+            <Route path="/hr" element={<Hr />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
             <Route path="/Movie" element={<Navigate to="/" replace />} />

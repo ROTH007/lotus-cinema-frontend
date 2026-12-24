@@ -10,7 +10,7 @@ export const MAX_CASH_CENTS = 100_000_000; // matches the server's typo guard
 export const money = (cents) => `$${(Math.round(Number(cents) || 0) / 100).toFixed(2)}`;
 
 // Where a signed-in user lands after login.
-export const homePath = (role) => (role === "MANAGER" ? "/manager" : role === "POS_STAFF" ? "/pos" : "/");
+export const homePath = (role) => (role === "MANAGER" ? "/manager" : role === "POS_STAFF" ? "/pos" : role === "HR" ? "/hr" : "/");
 
 /* ---------------- cart: [{ id, name, nameKm, priceCents, image, qty }] ---------------- */
 

@@ -38,6 +38,7 @@ function Navbar() {
   const { user, logout, isManager } = useAuth();
   const isSuper = user?.role === "SUPERADMIN"; // closure approvals; the server checks the role again
   const isPos = user?.role === "POS_STAFF"; // the staff till
+  const isHr = user?.role === "HR"; // the HR portal
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -147,6 +148,14 @@ function Navbar() {
                     className="flex items-center gap-1.5 rounded-full border border-[#6e957e]/60 px-4 py-2 text-sm font-semibold text-[#a3c5b1] transition hover:bg-[#6e957e]/20"
                   >
                     <LayoutDashboard size={15} /> {t("Till", "ម៉ាស៊ីនលក់")}
+                  </Link>
+                )}
+                {isHr && (
+                  <Link
+                    to="/hr"
+                    className="flex items-center gap-1.5 rounded-full border border-[#6e957e]/60 px-4 py-2 text-sm font-semibold text-[#a3c5b1] transition hover:bg-[#6e957e]/20"
+                  >
+                    <LayoutDashboard size={15} /> {t("HR", "ធនធានមនុស្ស")}
                   </Link>
                 )}
                 <Link to="/my-bookings" className={pill}>
@@ -332,6 +341,15 @@ function Navbar() {
                   className="flex items-center justify-center gap-2 text-[#a3c5b1] border border-[#6e957e]/60 px-4 py-2 rounded-lg text-sm font-semibold"
                 >
                   <LayoutDashboard size={16} /> {t("Till", "ម៉ាស៊ីនលក់")}
+                </Link>
+              )}
+              {isHr && (
+                <Link
+                  to="/hr"
+                  onClick={closeMenu}
+                  className="flex items-center justify-center gap-2 text-[#a3c5b1] border border-[#6e957e]/60 px-4 py-2 rounded-lg text-sm font-semibold"
+                >
+                  <LayoutDashboard size={16} /> {t("HR", "ធនធានមនុស្ស")}
                 </Link>
               )}
               <Link

@@ -13,6 +13,7 @@ import SuperadminShell, { ConfirmDialog } from "./SuperadminShell";
 import LiveDashboard from "./LiveDashboard";
 import StatusBadge from "./StatusBadge";
 import ManagerAccess from "./ManagerAccess";
+import HrPortal from "./HrPortal";
 import SuperadminOverview from "./SuperadminOverview";
 import PosAdmin from "./PosAdmin";
 import SystemStatus from "./SystemStatus";
@@ -217,6 +218,8 @@ export default function Approvals() {
 
       {section === "access" ? (
         <ManagerAccess t={t} branches={branches} currentUserId={user?.id} />
+      ) : section === "hr" ? (
+        <HrPortal t={t} isKhmer={isKhmer} role={user?.role} onGoAccess={() => go("access")} />
       ) : section === "pos" ? (
         <PosAdmin t={t} isKhmer={isKhmer} />
       ) : section === "live" ? (

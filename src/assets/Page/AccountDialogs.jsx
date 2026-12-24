@@ -14,7 +14,7 @@ const label = (a, t) => t(ACTIONS[a].en, ACTIONS[a].km);
 const ICONS = { suspend: PauseCircle, reactivate: PlayCircle, deactivate: UserX, "reset-password": KeyRound, "revoke-sessions": LogOut, history: HistoryIcon };
 
 /* ---------------- a dialog: focus goes in, Tab stays inside, Escape closes, focus goes back ---------------- */
-function Modal({ title, onClose, busy, wide, children }) {
+export function Modal({ title, onClose, busy, wide, children }) {
   const ref = useRef(null);
   const titleId = useId();
   useEffect(() => {
