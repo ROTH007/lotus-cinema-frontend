@@ -96,3 +96,34 @@ export const PAGE_SIZE = 25;
 export const pages = (total) => Math.max(1, Math.ceil((Number(total) || 0) / PAGE_SIZE));
 // a form value for the branch select: "head" = head office, otherwise the cinema id
 export const branchValue = (v) => (v === "head" ? null : Number(v));
+// History: the audit action as a sentence in the reader's language (anything unknown falls back to the plain action name)
+export const EVENT_LABELS = {
+  HR_EMPLOYEE_CREATED: ["Employee created", "បានបង្កើតបុគ្គលិក"],
+  HR_EMPLOYEE_UPDATED: ["Employee updated", "បានកែព័ត៌មានបុគ្គលិក"],
+  HR_EMPLOYEE_STATUS_CHANGED: ["Status changed", "បានប្ដូរស្ថានភាព"],
+  HR_EMPLOYEE_ENDED: ["Employment ended", "ការងារបានបញ្ចប់"],
+  HR_TRANSFERRED: ["Transferred", "បានផ្ទេរសាខា"],
+  HR_ASSIGNMENT_CORRECTED: ["Assignment corrected", "បានកែការចាត់តាំង"],
+  HR_ACCOUNT_LINKED: ["Account linked", "បានភ្ជាប់គណនី"],
+  HR_ACCOUNT_UNLINKED: ["Account unlinked", "បានផ្ដាច់គណនី"],
+  HR_PRIVATE_VIEWED: ["Private details viewed", "បានមើលព័ត៌មានឯកជន"],
+  HR_PHOTO_SET: ["Photo set", "បានកំណត់រូបថត"],
+  HR_CARD_ISSUED: ["Card issued", "បានចេញប័ណ្ណ"],
+  HR_CARD_PRINTED: ["Card printed", "បានបោះពុម្ពប័ណ្ណ"],
+  HR_CARD_REISSUED: ["Card reissued", "បានចេញប័ណ្ណថ្មី"],
+  HR_CARD_REVOKED: ["Card revoked", "បានដកហូតប័ណ្ណ"],
+  HR_SHIFTS_CREATED: ["Shifts created", "បានបង្កើតវេន"],
+  HR_SHIFT_CREATED: ["Shift created", "បានបង្កើតវេន"],
+  HR_SHIFT_UPDATED: ["Shift changed", "បានកែវេន"],
+  HR_SHIFTS_CANCELLED: ["Shifts cancelled", "បានលុបចោលវេន"],
+  HR_SHIFT_CANCELLED: ["Shift cancelled", "បានលុបចោលវេន"],
+  HR_ROSTER_COPIED: ["Roster copied", "បានចម្លងកាលវិភាគ"],
+  HR_ATTENDANCE_CHECKED_IN: ["Checked in", "បានចូលធ្វើការ"],
+  HR_ATTENDANCE_CHECKED_OUT: ["Checked out", "បានចេញពីការងារ"],
+  HR_ATTENDANCE_CORRECTED: ["Attendance corrected", "បានកែវត្តមាន"],
+  HR_ATTENDANCE_VOIDED: ["Attendance voided", "បានលុបវត្តមាន"],
+  HR_ATTENDANCE_EXCUSED: ["Absence excused", "បានអនុញ្ញាតអវត្តមាន"],
+};
+export const eventLabel = (action, t) => { const l = EVENT_LABELS[action]; return l ? t(l[0], l[1]) : String(action).replace(/^HR_/, "").replace(/_/g, " ").toLowerCase(); };
+// the one branch-history reason the server writes itself; the rest is typed by a person and shown as typed
+export const reasonLabel = (reason, t) => (reason === "Hired" ? t("Hired", "បានជួលចូលធ្វើការ") : reason);

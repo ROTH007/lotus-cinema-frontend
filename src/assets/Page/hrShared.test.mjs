@@ -54,3 +54,16 @@ test("the notes keep the promises the server makes", () => {
   assert.match(note("private", en), /never written into the history/);
   assert.match(note("endFinal", en), /final/);
 });
+
+test("History: every named HR event has an English and a Khmer label, unknown ones fall back, and the automatic branch reason is translated", async () => {
+  const { EVENT_LABELS, eventLabel, reasonLabel } = await import("./hrShared.js");
+  const en = (a, b) => a, km = (a, b) => b;
+  for (const k of ["HR_PRIVATE_VIEWED", "HR_PHOTO_SET", "HR_CARD_ISSUED", "HR_CARD_PRINTED", "HR_CARD_REISSUED", "HR_CARD_REVOKED", "HR_SHIFTS_CREATED", "HR_EMPLOYEE_CREATED"]) {
+    assert.ok(EVENT_LABELS[k], k);
+    assert.ok(/[\u1780-\u17FF]/.test(eventLabel(k, km)) && !/[\u1780-\u17FF]/.test(eventLabel(k, en)), k);
+  }
+  for (const [k, [a, b]] of Object.entries(EVENT_LABELS)) assert.ok(a && /[\u1780-\u17FF]/.test(b), `${k} has both languages`);
+  assert.strictEqual(eventLabel("HR_SOMETHING_NEW", en), "something new");
+  assert.ok(/[\u1780-\u17FF]/.test(reasonLabel("Hired", km)) && reasonLabel("Hired", en) === "Hired");
+  assert.strictEqual(reasonLabel("Moved to be nearer home", km), "Moved to be nearer home");
+});

@@ -28,6 +28,15 @@ export function photoFileProblem(file) {
 }
 
 // What the browser is told when the print dialog opens. The card must be the only thing on the paper, in colour, at its real size.
+const PRINT_FONT = '"Inter", "Kantumruy Pro", sans-serif';
+
+// Inter has no Khmer glyphs, so Khmer text falls through to Kantumruy Pro: one stack serves both languages
+// the card is hidden on screen, so the browser has not loaded its fonts yet: ask for them, then wait for document.fonts.ready
+export async function fontsReady(doc = document) {
+  const faces = ['400 12px "Inter"', '700 12px "Inter"', '400 12px "Kantumruy Pro"', '700 12px "Kantumruy Pro"'];
+  try { await Promise.all(faces.map((f, i) => doc.fonts.load(f, i > 1 ? "ក" : "A"))); await doc.fonts.ready; } catch { /* print with what is there */ }
+}
+
 export function printCss(layout) {
   const page = layout === "A4" ? "A4" : `${CARD_MM.w}mm ${CARD_MM.h}mm`;
   return [
@@ -37,6 +46,8 @@ export function printCss(layout) {
     "  body > *:not(#lotus-card-print) { display: none !important; }",
     "  #lotus-card-print { display: block !important; }",
     "  #lotus-card-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+    // the global `*` rule gives every element Dangrek and the card is attached to <body>: use the same fonts as the on-screen preview
+    `  #lotus-card-print, #lotus-card-print * { font-family: ${PRINT_FONT}; }`,
     "}",
   ].join("\n");
 }

@@ -5,7 +5,7 @@ import { Loader2, Printer } from "lucide-react";
 import { HrAPI } from "../../api/client";
 import { Modal } from "./AccountDialogs";
 import { CardBack, CardFront, PrintRoot } from "./CardPrint";
-import { LAYOUTS, PHOTO, cropRect, lowResolution, printCss } from "./cardShared";
+import { LAYOUTS, PHOTO, cropRect, fontsReady, lowResolution, printCss } from "./cardShared";
 import { hrError } from "./hrShared";
 
 const input = "w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-sm focus:outline focus:outline-2 focus:outline-red-500";
@@ -96,17 +96,18 @@ export function ReasonDialog({ t, title, intro, label, submitLabel, onClose, onS
 }
 
 // ---- print: shown right after issue / reissue. The QR is in memory only and is NOT shown again once this closes.
-export function PrintDialog({ t, emp, card, token, photoUrl, onClose }) {
+export function PrintDialog({ t, emp, card, token, photoUrl, onClose, onPrinted }) {
   const [layout, setLayout] = useState("CR80");
   const [printed, setPrinted] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const print = () => {
+  const print = async () => {
     const style = document.createElement("style"); style.id = "lotus-card-print-style"; style.textContent = printCss(layout); document.head.appendChild(style);
     const done = () => { style.remove(); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done);
+    await fontsReady();
     window.print(); // blocks until the print dialog is closed in most browsers
     setPrinted(true);
-    HrAPI.cardPrinted(emp.id, layout).catch(() => {}); // an audit note (layout, card id): never the token
+    HrAPI.cardPrinted(emp.id, layout).catch(() => {}).finally(() => onPrinted?.()); // an audit note (layout, card id): never the token; then the history is refreshed
     setTimeout(done, 1500);
   };
   const close = () => { if (!printed && !leaving) setLeaving(true); else onClose(); };

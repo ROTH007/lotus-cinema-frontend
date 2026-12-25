@@ -1,7 +1,7 @@
 // HR-4a card helpers: the photo crop, file checks, print page rules and card layout constants.
 import test from "node:test";
 import assert from "node:assert";
-import { A4, CARD_MM, PHOTO, cardSerial, cropRect, lowResolution, photoFileProblem, printCss, revokeKind } from "./cardShared.js";
+import { A4, CARD_MM, PHOTO, cardSerial, cropRect, fontsReady, lowResolution, photoFileProblem, printCss, revokeKind } from "./cardShared.js";
 
 test("the crop is always 3:4, inside the picture, and zoom narrows it", () => {
   for (const [w, h] of [[4000, 3000], [3000, 4000], [1200, 1200], [300, 400], [900, 600]]) {
@@ -40,4 +40,19 @@ test("card serial and the revoke reasons read in both languages", () => {
   assert.strictEqual(cardSerial({ id: 12 }), "#00012"); assert.strictEqual(cardSerial(null), "");
   const t = (en, km) => `${en}|${km}`;
   assert.ok(revokeKind("REISSUED", t).startsWith("Replaced by a new card|")); assert.ok(revokeKind("EMPLOYMENT_ENDED", t).startsWith("Employment ended|")); assert.strictEqual(revokeKind("OTHER", t), "OTHER");
+});
+
+test("the print page names the on-screen card fonts (the global * rule would give the body-attached card Dangrek) for both layouts", () => {
+  for (const layout of ["CR80", "A4"]) {
+    const css = printCss(layout);
+    assert.ok(/#lotus-card-print, #lotus-card-print \* \{ font-family: "Inter", "Kantumruy Pro", sans-serif; \}/.test(css), layout);
+    assert.ok(!/Dangrek/.test(css));
+  }
+});
+
+test("fontsReady asks for both families and waits for document.fonts.ready; a failing font API never blocks printing", async () => {
+  const calls = []; let ready = false;
+  await fontsReady({ fonts: { load: async (f) => { calls.push(f); }, get ready() { ready = true; return Promise.resolve(); } } });
+  assert.ok(calls.some((f) => /Inter/.test(f)) && calls.some((f) => /Kantumruy Pro/.test(f)) && ready);
+  await fontsReady({ fonts: { load: async () => { throw new Error("no font"); }, ready: Promise.resolve() } });
 });

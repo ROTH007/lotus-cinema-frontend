@@ -119,7 +119,7 @@ export default function CardPanel({ t, emp, canEdit, onChanged }) {
           intro={t("The card stops working at once. This cannot be undone; a new card can be issued afterwards.", "ប័ណ្ណឈប់ដំណើរការភ្លាមៗ។ មិនអាចត្រឡប់វិញបានទេ ប៉ុន្តែអាចចេញប័ណ្ណថ្មីបន្ទាប់ពីនេះ។")}
           onClose={() => setDialog(null)} onSubmit={async (reason) => { await HrAPI.revokeCard(emp.id, reason); setDialog(null); setMsg({ ok: true, text: t("The card was revoked.", "ប័ណ្ណត្រូវបានដកហូត។") }); await load(); onChanged?.(); }} />
       ) : null}
-      {issued ? <PrintDialog t={t} emp={emp} card={issued.card} token={issued.token} photoUrl={photoUrl} onClose={() => setIssued(null)} /> : null}
+      {issued ? <PrintDialog t={t} emp={emp} card={issued.card} token={issued.token} photoUrl={photoUrl} onClose={() => setIssued(null)} onPrinted={onChanged} /> : null}
     </section>
   );
 }

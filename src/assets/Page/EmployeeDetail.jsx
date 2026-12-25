@@ -5,7 +5,7 @@ import { ArrowLeft, Loader2, UserCog } from "lucide-react";
 import { HrAPI } from "../../api/client";
 import CardPanel from "./CardPanel";
 import { AssignmentDialog, EmployeeDialog, EndDialog, LinkDialog } from "./HrDialogs";
-import { ACCOUNT_ROLE, ACCOUNT_STATUS, DEPARTMENTS, STATUS, TYPES, branchName, displayName, hrError, label, note, statusLabel, warningText } from "./hrShared";
+import { ACCOUNT_ROLE, ACCOUNT_STATUS, DEPARTMENTS, STATUS, TYPES, branchName, displayName, eventLabel, hrError, label, note, reasonLabel, statusLabel, warningText } from "./hrShared";
 import { formatShop } from "./posShared";
 
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6 min-w-0";
@@ -115,7 +115,7 @@ export default function EmployeeDetail({ id, meta, t, isKhmer, role, onBack, onC
                     {a.voided && <span className={`${chip} bg-amber-500/10 text-amber-300 border-amber-500/30`}>{t("Corrected", "បានកែ")}</span>}
                     {a.correctsId && <span className={`${chip} bg-sky-500/10 text-sky-300 border-sky-500/30`}>{t("Correction", "ការកែ")}</span>}
                   </div>
-                  <p className="text-xs text-gray-400 mt-0.5">{a.reason}{a.createdBy ? ` · ${a.createdBy}` : ""}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{reasonLabel(a.reason, t)}{a.createdBy ? ` · ${a.createdBy}` : ""}</p>
                   {a.voided && <p className="text-xs text-amber-200/80 mt-0.5">{t("Voided by", "លុបដោយ")} {a.voided.by || "—"}: {a.voided.reason}</p>}
                 </li>
               ))}
@@ -125,7 +125,7 @@ export default function EmployeeDetail({ id, meta, t, isKhmer, role, onBack, onC
         </section>
       </div>
 
-      {priv && <CardPanel t={t} emp={emp} canEdit={canEdit} onChanged={onChanged} />}
+      {priv && <CardPanel t={t} emp={emp} canEdit={canEdit} onChanged={() => { load(); onChanged?.(); }} />}
 
       {priv && (
         <div className="grid gap-5 lg:grid-cols-2">
@@ -154,7 +154,7 @@ export default function EmployeeDetail({ id, meta, t, isKhmer, role, onBack, onC
             <ul className="mt-3 space-y-1.5 max-h-72 overflow-y-auto">
               {(events || []).map((e, i) => (
                 <li key={i} className="text-sm border-b border-white/5 pb-1.5">
-                  <span className="font-semibold">{e.action.replace(/^HR_/, "").replace(/_/g, " ").toLowerCase()}</span>{" "}
+                  <span className="font-semibold">{eventLabel(e.action, t)}</span>{" "}
                   <span className="text-gray-400">{e.actor || ""} · {formatShop(e.at)}</span>
                 </li>
               ))}
