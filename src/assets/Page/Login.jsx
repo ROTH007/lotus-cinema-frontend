@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import GoogleSignIn from "./GoogleSignIn";
 import { homePath } from "./posShared";
+import { afterSignIn } from "./scanShared";
 import { Auth } from "../../api/client";
 import { accountMessage } from "./accountShared";
 
@@ -12,6 +13,7 @@ function Login() {
   const { t } = useLanguage();
   const { login, register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const from = (useLocation().state || {}).from; // only "/staff-scanner" is honoured (afterSignIn)
 
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
@@ -37,7 +39,7 @@ function Login() {
           password: form.password,
         });
       }
-      navigate(Auth.mustChange ? "/change-password" : homePath(user.role));
+      navigate(Auth.mustChange ? "/change-password" : afterSignIn(from, user.role, homePath(user.role)));
     } catch (err) {
       setError(accountMessage(err, t));
     } finally {
@@ -50,7 +52,7 @@ function Login() {
     setBusy(true);
     try {
       const user = await loginWithGoogle(credential);
-      navigate(homePath(user.role));
+      navigate(afterSignIn(from, user.role, homePath(user.role)));
     } catch (err) {
       setError(err.message || t("Google sign-in failed. Please try again.", "ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។"));
     } finally {

@@ -1,13 +1,14 @@
 // HR portal (HR-1): the employee list with search and filters, the employee page, and "Add employee".
 // HR and Superadmin: private tier and every action. A manager (read-only roster): their cinema's staff, no private fields, no actions.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Loader2, Plus, ScanLine, Search } from "lucide-react";
 import { HrAPI } from "../../api/client";
 import EmployeeDetail from "./EmployeeDetail";
 import { EmployeeDialog } from "./HrDialogs";
 import RosterPanel from "./RosterPanel";
 import AttendancePanel from "./AttendancePanel";
-import ScanPanel from "./ScanPanel";
+import { SCANNER_PATH } from "./scanShared";
 import { DEPARTMENTS, PAGE_SIZE, STATUS, branchName, displayName, hrError, label, note, pages, statusLabel, warningShort } from "./hrShared";
 
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6 min-w-0";
@@ -57,9 +58,13 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
     <button type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} data-testid={`hr-tab-${key}`}
       className={`rounded-xl border px-4 py-2 text-sm font-semibold ${view === key ? "border-red-500/60 bg-red-600/25" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>{text}</button>
   );
-  const tabs = <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}{tab("scan", t("Scan card", "ស្កេនប័ណ្ណ"))}</div>;
+  const tabs = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}</div>
+      <Link to={SCANNER_PATH} className="rounded-xl border border-red-500/50 bg-red-600/20 hover:bg-red-600/30 px-4 py-2 text-sm font-semibold inline-flex items-center gap-2" data-testid="hr-scanner-link"><ScanLine className="w-4 h-4" aria-hidden="true" />{t("Open the staff scanner", "បើកម៉ាស៊ីនស្កេនបុគ្គលិក")}</Link>
+    </div>
+  );
   if (view === "roster") return <div className="space-y-5" data-testid="hr-portal">{tabs}<RosterPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
-  if (view === "scan") return <div className="space-y-5" data-testid="hr-portal">{tabs}<ScanPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   if (view === "attendance") return <div className="space-y-5" data-testid="hr-portal">{tabs}<AttendancePanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   return (
     <div className="space-y-5" lang={isKhmer ? "km" : "en"} data-testid="hr-portal">

@@ -26,3 +26,18 @@ test("every scan message exists in English and Khmer, and an unknown code falls 
   assert.ok(/wrong/i.test(scanError({ code: "X" }, en)) && KH.test(scanError({ code: "X" }, km)));
   assert.ok(Object.keys(ACTION_LABEL).every((a) => KH.test(actionLabel(a, km)) && actionLabel(a, en)) && actionLabel("X", en) === "");
 });
+
+import { SCANNER_PATH, afterSignIn, canUseScanner, scannerHome } from "./scanShared.js";
+
+test("the standalone scanner is for HR, Superadmin and managers only: customers, till and ticket staff, and a signed-out visitor are not let in", () => {
+  for (const r of ["HR", "SUPERADMIN", "MANAGER"]) assert.strictEqual(canUseScanner(r), true, r);
+  for (const r of ["CUSTOMER", "POS_STAFF", "TICKET_STAFF", "hr", "", null, undefined, {}]) assert.strictEqual(canUseScanner(r), false, String(r));
+  assert.strictEqual(SCANNER_PATH, "/staff-scanner");
+});
+
+test("Back leads each role to the screen it came from; sign-in returns only to the scanner and only for a role that may use it", () => {
+  assert.strictEqual(scannerHome("HR"), "/hr"); assert.strictEqual(scannerHome("MANAGER"), "/manager"); assert.strictEqual(scannerHome("SUPERADMIN"), "/approvals?section=hr");
+  assert.strictEqual(afterSignIn("/staff-scanner", "HR", "/hr"), "/staff-scanner");
+  assert.strictEqual(afterSignIn("/staff-scanner", "CUSTOMER", "/"), "/");
+  for (const from of ["https://evil.example", "//evil.example", "/pos", "/staff-scanner/../x", undefined, null]) assert.strictEqual(afterSignIn(from, "HR", "/hr"), "/hr", String(from));
+});

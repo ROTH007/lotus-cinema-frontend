@@ -18,6 +18,7 @@ import Manager from "../Page/Manager";
 import Approvals from "../Page/Approvals";
 import Pos from "../Page/Pos";
 import Hr from "../Page/Hr";
+import StaffScanner from "../Page/StaffScanner";
 import ChangePassword from "../Page/ChangePassword";
 import { useAuth } from "../../context/AuthContext";
 import SnackPage from "../Page/SnackPage";
@@ -30,10 +31,10 @@ import HideOnKiosk from "../../kiosk/HideOnKiosk";
 const KIOSK_ENABLED = import.meta.env.DEV || import.meta.env.VITE_KIOSK_ENABLED === "true";
 const KioskChrome = KIOSK_ENABLED ? HideOnKiosk : React.Fragment; // Navbar/Footer are hidden on /kiosk only when it is enabled
 
-// The Superadmin page and the staff till have their own frames, so the customer navbar and footer step aside there.
+// The Superadmin page, the staff till and the staff scanner have their own frames, so the customer navbar and footer step aside there.
 function CustomerChrome({ children }) {
   const { pathname } = useLocation();
-  return pathname.startsWith("/approvals") || pathname.startsWith("/pos") || pathname.startsWith("/hr") ? null : children;
+  return pathname.startsWith("/approvals") || pathname.startsWith("/pos") || pathname.startsWith("/hr") || pathname.startsWith("/staff-scanner") ? null : children;
 }
 
 // A session that started with a temporary password may only replace it: every other address goes to that screen.
@@ -83,6 +84,7 @@ function Body() {
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/pos" element={<Pos />} />
             <Route path="/hr" element={<Hr />} />
+            <Route path="/staff-scanner" element={<StaffScanner />} />
 
             {/* Removed pages: keep old links/bookmarks working */}
             <Route path="/Movie" element={<Navigate to="/" replace />} />

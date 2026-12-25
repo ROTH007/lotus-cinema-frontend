@@ -33,3 +33,11 @@ export function scanError(e, t, fallback) {
   const code = typeof e === "string" ? e : e && e.code;
   return scanNote(code, t) || (fallback ? fallback(e, t) : t("Something went wrong. Try again.", "មានបញ្ហា។ សូមព្យាយាមម្ដងទៀត។"));
 }
+
+// The standalone scanner page (/staff-scanner). Same people as the server's scan routes: HR, Superadmin, managers. The page gate is cosmetic; the server checks the role and the branch on every call.
+export const SCANNER_PATH = "/staff-scanner";
+export const canUseScanner = (role) => role === "HR" || role === "SUPERADMIN" || role === "MANAGER";
+// where "Back" goes: the screen this person came from (HR page, Superadmin HR section, manager Staff tab)
+export const scannerHome = (role) => (role === "MANAGER" ? "/manager" : role === "SUPERADMIN" ? "/approvals?section=hr" : "/hr");
+// after sign-in, only the scanner itself is a valid place to return to (a fixed path, never a value taken from the address bar)
+export const afterSignIn = (from, role, fallback) => (from === SCANNER_PATH && canUseScanner(role) ? SCANNER_PATH : fallback);
