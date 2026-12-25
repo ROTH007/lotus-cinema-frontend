@@ -15,8 +15,8 @@ export const nextDelay = (failures) => Math.min(POLL_MS * 2 ** Math.max(0, failu
 
 // ---- where an item leads: the section the server names, as this role's own screen calls it
 const TARGET = {
-  SUPERADMIN: { POS_VOIDS: "pos", CLOSURES: "approvals", SYSTEM_STATUS: "status", ACCESS: "access" },
-  MANAGER: { POS_VOIDS: "pos", MY_CLOSURES: "locations" },
+  SUPERADMIN: { POS_VOIDS: "pos", CLOSURES: "approvals", SYSTEM_STATUS: "status", ACCESS: "access", HR_STAFF: "hr" },
+  MANAGER: { POS_VOIDS: "pos", MY_CLOSURES: "locations", HR_STAFF: "staff" },
   POS_STAFF: { POS_VOIDS: "voids" },
 };
 export const targetFor = (role, item) => (TARGET[role] && TARGET[role][item.section]) || null;

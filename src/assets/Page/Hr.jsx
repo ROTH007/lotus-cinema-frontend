@@ -8,7 +8,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import SuperadminShell from "./SuperadminShell";
 import HrPortal from "./HrPortal";
 
-const SECTIONS = [{ key: "employees", icon: Users, en: "Employees", km: "និយោជិត" }];
+const SECTIONS = [{ key: "employees", icon: Users, en: "HR", km: "ធនធានមនុស្ស" }];
 
 export default function Hr() {
   const { user, logout } = useAuth();
@@ -16,7 +16,7 @@ export default function Hr() {
   if (user?.role === "SUPERADMIN") return <Navigate to="/approvals?section=hr" replace />;
   if (user?.role !== "HR") return <div className="min-h-screen bg-[#07080C] text-white pt-28 text-center">{t("HR access only.", "សម្រាប់តែ HR ប៉ុណ្ណោះ។")}</div>;
   return (
-    <SuperadminShell active="employees" onPick={() => {}} title={t("Employees", "និយោជិត")} t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} user={user} onLogout={logout}
+    <SuperadminShell active="employees" onPick={() => {}} title={t("HR", "ធនធានមនុស្ស")} t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} user={user} onLogout={logout}
       sections={SECTIONS} roleLabel={["HR", "ធនធានមនុស្ស"]} bell={false}>
       <HrPortal t={t} isKhmer={isKhmer} role="HR" />
     </SuperadminShell>

@@ -306,12 +306,16 @@ html.light .shadow-\[0_0_40px_10px_rgba\(239\,68\,68\,0\.4\)\] {
 
 /* letterhead is hidden on screen, shown only on paper */
 .print-header { display: none; }
-/* Superadmin dashboard only: the global `*` rule above would otherwise force Dangrek on every element. */
+/* Superadmin dashboard and the HR-5a staff figures (`.hr-ui`, also shown in the manager shell): the global `*` rule above would otherwise force Dangrek on every element. */
 .superadmin-root,
-.superadmin-root * {
+.superadmin-root *,
+.hr-ui,
+.hr-ui * {
   font-family: "Inter", "Kantumruy Pro", sans-serif;
 }
 .superadmin-root:lang(km),
-.superadmin-root:lang(km) * {
+.superadmin-root:lang(km) *,
+.hr-ui:lang(km),
+.hr-ui:lang(km) * {
   font-family: "Kantumruy Pro", "Inter", sans-serif;
 }

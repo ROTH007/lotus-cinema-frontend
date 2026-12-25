@@ -8,6 +8,7 @@ import EmployeeDetail from "./EmployeeDetail";
 import { EmployeeDialog } from "./HrDialogs";
 import RosterPanel from "./RosterPanel";
 import AttendancePanel from "./AttendancePanel";
+import HrOverview from "./HrOverview";
 import { SCANNER_PATH } from "./scanShared";
 import { DEPARTMENTS, PAGE_SIZE, STATUS, branchName, displayName, hrError, label, note, pages, statusLabel, warningShort } from "./hrShared";
 
@@ -24,7 +25,7 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [view, setView] = useState("employees"); // employees | roster (HR-2)
+  const [view, setView] = useState("overview"); // overview (HR-5a) | employees | roster (HR-2) | attendance (HR-3)
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState(null);
   const seq = useRef(0); // only the newest answer is shown
@@ -60,10 +61,13 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
   );
   const tabs = (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}</div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("overview", t("Overview", "ទិដ្ឋភាពទូទៅ"))}{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}</div>
       <Link to={SCANNER_PATH} className="rounded-xl border border-red-500/50 bg-red-600/20 hover:bg-red-600/30 px-4 py-2 text-sm font-semibold inline-flex items-center gap-2" data-testid="hr-scanner-link"><ScanLine className="w-4 h-4" aria-hidden="true" />{t("Open the staff scanner", "បើកម៉ាស៊ីនស្កេនបុគ្គលិក")}</Link>
     </div>
   );
+  // where the Overview's "Open" buttons lead: the employee list already filtered by "Needs attention", the attendance board, the roster
+  const goFromOverview = (to) => { if (to === "attention") setFilters((f) => ({ ...f, attention: "1", page: 1 })); setView(to === "attention" ? "employees" : to); };
+  if (view === "overview") return <div className="space-y-5" data-testid="hr-portal">{tabs}<HrOverview t={t} isKhmer={isKhmer} role={role} onGo={goFromOverview} /></div>;
   if (view === "roster") return <div className="space-y-5" data-testid="hr-portal">{tabs}<RosterPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   if (view === "attendance") return <div className="space-y-5" data-testid="hr-portal">{tabs}<AttendancePanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   return (

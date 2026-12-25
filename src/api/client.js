@@ -257,6 +257,7 @@ async function apiBinary(path, { method = "GET", body, json = false } = {}) {
 
 export const HrAPI = {
   meta: () => api(`/hr/meta`),
+  overview: () => api(`/hr/overview`), // HR-5a: counts only, read-only
   list: (filters) => api(`/hr/employees${hrQuery(filters)}`),
   get: (id) => api(`/hr/employees/${id}`),
   create: (b) => api(`/hr/employees`, { method: "POST", body: b }),

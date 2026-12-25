@@ -2,7 +2,7 @@
 // part). Read-only. It shows POS sales and online bookings as two separate figures (never added), says plainly when a part is not
 // available (never a fake zero) or when the data is old, and refreshes itself once a minute while the tab is visible and in use.
 import React, { useEffect, useState } from "react";
-import { Building2, Clapperboard, Globe, Loader2, MonitorSmartphone, RefreshCw, ShieldCheck, Store } from "lucide-react";
+import { Building2, Clapperboard, Globe, Loader2, MonitorSmartphone, RefreshCw, ShieldCheck, Store, UserCheck } from "lucide-react";
 import { LiveAPI } from "../../api/client";
 import { money } from "./posShared";
 import { STATUS_BADGE } from "./closureShared";
@@ -10,6 +10,7 @@ import { KIOSK_STATES, loadError } from "./systemStatusShared";
 import { targetFor } from "./notificationsShared";
 import { SYSTEM_LEVEL, dataAgeSeconds, isOld, note, occupancyBar, screeningMeta, screeningTitle, updatedAt } from "./liveShared";
 import useVisiblePoll from "./useVisiblePoll";
+import { DUTY_FIGURES, dutyTone, note as hrNote } from "./overviewShared";
 
 const card = "min-w-0 bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6"; // min-w-0: a wide table scrolls inside its card instead of widening the page
 const chip = "inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold";
@@ -45,7 +46,7 @@ export default function LiveDashboard({ t, isKhmer, role, onGo }) {
 
   const age = data ? dataAgeSeconds(data.generatedAt, now) : null;
   const old = data && isOld(age);
-  const { pos, online, screenings, branches, operations, system } = data || {};
+  const { pos, online, screenings, branches, operations, system, staff } = data || {};
   const showBranchTable = data && data.scope.allCinemas;
 
   return (
@@ -131,6 +132,31 @@ export default function LiveDashboard({ t, isKhmer, role, onGo }) {
                   </table>
                 </div>
                 {screenings.truncated && <p className="text-xs text-gray-500 mt-2">{note("screeningsLimit", t)}</p>}
+              </>
+            )}
+          </section>
+
+          <section aria-labelledby="live-staff" className={`${card} mt-5`} data-testid="live-staff">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Heading icon={UserCheck} id="live-staff">{t("Staff on duty", "បុគ្គលិកកំពុងធ្វើការ")}</Heading>
+              {targetFor(role, { section: "HR_STAFF" }) && <button type="button" onClick={() => go("HR_STAFF")} className={link} data-testid="live-staff-open">{t("Open HR", "បើក HR")}</button>}
+            </div>
+            {!staff ? <Unavailable t={t} /> : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                  {DUTY_FIGURES.filter(([k]) => ["onDuty", "notArrived", "late", "incomplete"].includes(k)).map(([k, en, km]) => <Figure key={k} label={t(en, km)} value={staff[k]} tone={dutyTone(k, staff[k])} />)}
+                </div>
+                {showBranchTable && staff.byBranch.length > 0 && (
+                  <div className="overflow-x-auto mt-3">
+                    <table className="w-full text-sm min-w-[22rem]">
+                      <caption className="sr-only">{t("Staff on duty by branch", "បុគ្គលិកកំពុងធ្វើការតាមសាខា")}</caption>
+                      <thead className="text-xs text-gray-500"><tr className="border-b border-white/10 text-left"><th className="py-2 pr-3 font-semibold">{t("Branch", "សាខា")}</th><th className="py-2 pr-3 font-semibold text-right">{t("On duty", "កំពុងធ្វើការ")}</th><th className="py-2 pr-3 font-semibold text-right">{t("Not arrived", "មិនទាន់មកដល់")}</th><th className="py-2 font-semibold text-right">{t("Late", "យឺត")}</th></tr></thead>
+                      <tbody>{staff.byBranch.map((r) => { const b = (branches || []).find((x) => x.cinemaId === r.cinemaId); return (
+                        <tr key={r.cinemaId} className="border-b border-white/5"><td className="py-2 pr-3">{b ? (isKhmer ? b.nameKm || b.name : b.name) : t(`Branch ${r.cinemaId}`, `សាខា ${r.cinemaId}`)}</td><td className="py-2 pr-3 text-right">{r.onDuty}</td><td className="py-2 pr-3 text-right">{r.notArrived}</td><td className="py-2 text-right">{r.late}</td></tr>); })}</tbody>
+                    </table>
+                  </div>
+                )}
+                <p className="text-xs text-gray-500 mt-3">{hrNote("onDuty", t)}</p>
               </>
             )}
           </section>
