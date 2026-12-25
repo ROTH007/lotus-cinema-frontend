@@ -112,6 +112,7 @@ export const EVENT_LABELS = {
   HR_CARD_PRINTED: ["Card printed", "បានបោះពុម្ពប័ណ្ណ"],
   HR_CARD_REISSUED: ["Card reissued", "បានចេញប័ណ្ណថ្មី"],
   HR_CARD_REVOKED: ["Card revoked", "បានដកហូតប័ណ្ណ"],
+  HR_CARD_SCAN_DENIED: ["Card that is not valid was scanned", "បានស្កេនប័ណ្ណដែលមិនត្រឹមត្រូវ"],
   HR_SHIFTS_CREATED: ["Shifts created", "បានបង្កើតវេន"],
   HR_SHIFT_CREATED: ["Shift created", "បានបង្កើតវេន"],
   HR_SHIFT_UPDATED: ["Shift changed", "បានកែវេន"],

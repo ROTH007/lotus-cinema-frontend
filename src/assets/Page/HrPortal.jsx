@@ -7,6 +7,7 @@ import EmployeeDetail from "./EmployeeDetail";
 import { EmployeeDialog } from "./HrDialogs";
 import RosterPanel from "./RosterPanel";
 import AttendancePanel from "./AttendancePanel";
+import ScanPanel from "./ScanPanel";
 import { DEPARTMENTS, PAGE_SIZE, STATUS, branchName, displayName, hrError, label, note, pages, statusLabel, warningShort } from "./hrShared";
 
 const card = "bg-[#0F1422] border border-white/10 rounded-2xl p-4 sm:p-6 min-w-0";
@@ -56,8 +57,9 @@ export default function HrPortal({ t, isKhmer, role, onGoAccess }) {
     <button type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} data-testid={`hr-tab-${key}`}
       className={`rounded-xl border px-4 py-2 text-sm font-semibold ${view === key ? "border-red-500/60 bg-red-600/25" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>{text}</button>
   );
-  const tabs = <div className="flex gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}</div>;
+  const tabs = <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("HR views", "ទិដ្ឋភាព HR")}>{tab("employees", t("Employees", "និយោជិត"))}{tab("roster", t("Roster", "កាលវិភាគការងារ"))}{tab("attendance", t("Attendance", "វត្តមាន"))}{tab("scan", t("Scan card", "ស្កេនប័ណ្ណ"))}</div>;
   if (view === "roster") return <div className="space-y-5" data-testid="hr-portal">{tabs}<RosterPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
+  if (view === "scan") return <div className="space-y-5" data-testid="hr-portal">{tabs}<ScanPanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   if (view === "attendance") return <div className="space-y-5" data-testid="hr-portal">{tabs}<AttendancePanel t={t} isKhmer={isKhmer} meta={meta} /></div>;
   return (
     <div className="space-y-5" lang={isKhmer ? "km" : "en"} data-testid="hr-portal">
