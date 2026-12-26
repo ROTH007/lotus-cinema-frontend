@@ -18,6 +18,7 @@ const TARGET = {
   SUPERADMIN: { POS_VOIDS: "pos", CLOSURES: "approvals", SYSTEM_STATUS: "status", ACCESS: "access", HR_STAFF: "hr" },
   MANAGER: { POS_VOIDS: "pos", MY_CLOSURES: "locations", HR_STAFF: "staff" },
   POS_STAFF: { POS_VOIDS: "voids" },
+  HR: { HR_STAFF: "employees" }, // the HR page has one section; its own tabs hold the rest
 };
 export const targetFor = (role, item) => (TARGET[role] && TARGET[role][item.section]) || null;
 
@@ -32,6 +33,8 @@ const SYSTEM = {
   KIOSK_UNKNOWN: (p, t) => [t(`${p.count} kiosk(s) need an agent update`, `ម៉ាស៊ីនសេវាខ្លួនឯង ${p.count} ត្រូវធ្វើបច្ចុប្បន្នភាពកម្មវិធី`), (p.labels || []).join(", ")],
   RESTARTED: (p, t) => [t("The server restarted", "ម៉ាស៊ីនមេបានចាប់ផ្ដើមឡើងវិញ"), t(`About ${p.minutes} min ago. Request figures start again from zero.`, `ប្រហែល ${p.minutes} នាទីមុន។ ចំនួនសំណើចាប់ផ្ដើមពីសូន្យឡើងវិញ។`)],
 };
+const ACCOUNT_STATUS = { SUSPENDED: ["suspended", "ផ្អាក"], DEACTIVATED: ["deactivated", "បិទ"], LOCKED: ["locked", "ចាក់សោ"] };
+const accountStatus = (s) => ACCOUNT_STATUS[s] || [String(s || "").toLowerCase(), String(s || "").toLowerCase()];
 const OUTCOME = {
   REJECTED: { en: "was rejected", km: "ត្រូវបានបដិសេធ" },
   REVOKED: { en: "approval was withdrawn", km: "ការយល់ព្រមត្រូវបានដកវិញ" },
@@ -47,7 +50,15 @@ export function describe(item, t) {
     case "VOID_REFUND_READY": return { title: t("Refund approved: hand back the cash", "បានយល់ព្រម៖ សូមសងប្រាក់វិញ"), detail: `${t(`Receipt${receipt(p)}`, `បង្កាន់ដៃ${receipt(p)}`)}${p.reassigned ? ` · ${t("handed to you by a manager", "ប្រគល់ឱ្យអ្នកដោយអ្នកគ្រប់គ្រង")}` : ""}` };
     case "VOID_REASSIGNED_AWAY": return { title: t("Your approved refund was handed to another cashier", "ការសងប្រាក់ដែលបានយល់ព្រមត្រូវបានប្រគល់ឱ្យអ្នកលក់ម្នាក់ទៀត"), detail: t(`Receipt${receipt(p)}. Nothing for you to do.`, `បង្កាន់ដៃ${receipt(p)}។ អ្នកមិនចាំបាច់ធ្វើអ្វីទេ។`) };
     case "VOID_DECIDED": { const o = OUTCOME[p.outcome] || { en: "changed", km: "បានផ្លាស់ប្ដូរ" }; return { title: t(`Your void request ${o.en}`, `សំណើលុបរបស់អ្នក ${o.km}`), detail: t(`Receipt${receipt(p)}`, `បង្កាន់ដៃ${receipt(p)}`) }; }
-    case "HR_ACCOUNT_STILL_ACTIVE": return { title: t(`Employee ${p.employeeNo} has left but the account is still active`, `និយោជិត ${p.employeeNo} បានចាកចេញ ប៉ុន្តែគណនីនៅតែសកម្ម`), detail: t("Deactivate the account in Manager Access.", "សូមបិទគណនីក្នុង សិទ្ធិអ្នកគ្រប់គ្រង។") };
+    case "HR_ACCOUNT_STILL_ACTIVE": return { title: t(`Employee ${p.employeeNo} has left but the account is still active`, `និយោជិត ${p.employeeNo} បានចាកចេញ ប៉ុន្តែគណនីនៅតែសកម្ម`), detail: t("A Superadmin deactivates the account in Manager Access.", "សុបើរអេដមីនបិទគណនីក្នុង សិទ្ធិអ្នកគ្រប់គ្រង។") };
+    case "HR_ACCOUNT_NOT_ACTIVE": return { title: t(`Employee ${p.employeeNo} works here but the account is not active`, `និយោជិត ${p.employeeNo} កំពុងធ្វើការ ប៉ុន្តែគណនីមិនសកម្ម`), detail: t(`Account status: ${accountStatus(p.accountStatus)[0]}. Check it in the HR list.`, `ស្ថានភាពគណនី៖ ${accountStatus(p.accountStatus)[1]}។ សូមពិនិត្យក្នុងបញ្ជី HR។`) };
+    case "HR_ACCOUNT_BRANCH_DIFFERS": return { title: t(`Employee ${p.employeeNo}: the account's branch is not the work branch`, `និយោជិត ${p.employeeNo}៖ សាខាគណនីមិនដូចសាខាធ្វើការ`), detail: t(`Works at ${p.branch || "head office"}; the account is for ${p.accountBranch || "another branch"}.`, `ធ្វើការនៅ ${p.branchKm || p.branch || "ការិយាល័យកណ្ដាល"}។ គណនីសម្រាប់សាខាផ្សេង។`) };
+    case "HR_ATTENDANCE_INCOMPLETE": return { title: t(`Attendance of employee ${p.employeeNo} was never closed`, `វត្តមានរបស់និយោជិត ${p.employeeNo} មិនត្រូវបានបិទ`), detail: t(`${p.branch || ""} · shift of ${p.shiftDate}. Correct it in the attendance board.`, `${p.branchKm || p.branch || ""} · វេនថ្ងៃ ${p.shiftDate}។ សូមកែក្នុងតារាងវត្តមាន។`) };
+    case "HR_HIRED": return { title: t(`New employee ${p.employeeNo}`, `និយោជិតថ្មី ${p.employeeNo}`), detail: p.branchKm || p.branch ? t(p.branch || "Head office", p.branchKm || p.branch) : t("Head office", "ការិយាល័យកណ្ដាល") };
+    case "HR_ENDED": return { title: t(`Employment of ${p.employeeNo} ended`, `ការងាររបស់ ${p.employeeNo} បានបញ្ចប់`), detail: p.branch ? t(p.branch, p.branchKm || p.branch) : t("Head office", "ការិយាល័យកណ្ដាល") };
+    case "HR_TRANSFERRED": return { title: t(`Employee ${p.employeeNo} was transferred`, `និយោជិត ${p.employeeNo} ត្រូវបានផ្លាស់ប្ដូរសាខា`), detail: t(`${p.fromBranch || "Head office"} → ${p.toBranch || "Head office"}`, `${p.fromBranchKm || p.fromBranch || "ការិយាល័យកណ្ដាល"} → ${p.toBranchKm || p.toBranch || "ការិយាល័យកណ្ដាល"}`) };
+    case "HR_LEAVE_STARTED": return { title: t(`Employee ${p.employeeNo} is on leave`, `និយោជិត ${p.employeeNo} ឈប់សម្រាក`), detail: p.branch ? t(p.branch, p.branchKm || p.branch) : "" };
+    case "HR_LEAVE_ENDED": return { title: t(`Employee ${p.employeeNo} is back from leave`, `និយោជិត ${p.employeeNo} ត្រឡប់ពីការឈប់សម្រាក`), detail: p.branch ? t(p.branch, p.branchKm || p.branch) : "" };
     case "CLOSURE_REQUEST_PENDING": return { title: t("A branch request is waiting for your decision", "សំណើរបស់សាខាកំពុងរង់ចាំការសម្រេចរបស់អ្នក"), detail: `${p.branch} · ${closureWhat(p.action, t)}` };
     case "CLOSURE_DECIDED": return { title: p.outcome === "APPROVED" ? t("Your branch request was approved", "សំណើសាខារបស់អ្នកត្រូវបានអនុម័ត") : t("Your branch request was rejected", "សំណើសាខារបស់អ្នកត្រូវបានបដិសេធ"), detail: `${p.branch} · ${closureWhat(p.action, t)}` };
     default: {

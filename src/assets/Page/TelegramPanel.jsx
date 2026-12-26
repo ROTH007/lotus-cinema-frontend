@@ -14,7 +14,7 @@ export default function TelegramPanel({ t }) {
   const [st, setSt] = useState(null);
   const [loadErr, setLoadErr] = useState(null);
   const [busy, setBusy] = useState(null); // "test" | "report" while a send is running
-  const [confirm, setConfirm] = useState(false); // the report goes to other people: one more click
+  const [confirm, setConfirm] = useState(null); // null | "report" | "hrSummary": a report goes to other people, so one more click
   const [result, setResult] = useState(null); // { ok, text }
   const lock = useRef(false); // a double click is one send (the server refuses the second as well)
 
@@ -25,10 +25,10 @@ export default function TelegramPanel({ t }) {
 
   const run = async (kind) => {
     if (lock.current) return;
-    lock.current = true; setBusy(kind); setResult(null); setConfirm(false);
+    lock.current = true; setBusy(kind); setResult(null); setConfirm(null);
     try {
       await TelegramAPI[kind]();
-      setResult({ ok: true, text: kind === "test" ? t("Test message sent.", "បានផ្ញើសារសាកល្បង។") : t("Today's report sent.", "បានផ្ញើរបាយការណ៍ថ្ងៃនេះ។") });
+      setResult({ ok: true, text: kind === "test" ? t("Test message sent.", "បានផ្ញើសារសាកល្បង។") : kind === "hrSummary" ? t("Today's HR summary sent.", "បានផ្ញើសង្ខេប HR ថ្ងៃនេះ។") : t("Today's report sent.", "បានផ្ញើរបាយការណ៍ថ្ងៃនេះ។") });
     } catch (e) {
       setResult({ ok: false, text: sendError(e, t) });
     } finally { lock.current = false; setBusy(null); load(); }
@@ -54,14 +54,19 @@ export default function TelegramPanel({ t }) {
               {busy === "test" ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" aria-hidden="true" /> : null}{t("Send test message", "ផ្ញើសារសាកល្បង")}
             </button>
             {!confirm ? (
-              <button type="button" className={btn} disabled={!ready || !!busy} onClick={() => { setResult(null); setConfirm(true); }} data-testid="telegram-report">
-                {busy === "report" ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" aria-hidden="true" /> : null}{t("Send today's report", "ផ្ញើរបាយការណ៍ថ្ងៃនេះ")}
-              </button>
+              <>
+                <button type="button" className={btn} disabled={!ready || !!busy} onClick={() => { setResult(null); setConfirm("report"); }} data-testid="telegram-report">
+                  {busy === "report" ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" aria-hidden="true" /> : null}{t("Send today's report", "ផ្ញើរបាយការណ៍ថ្ងៃនេះ")}
+                </button>
+                <button type="button" className={btn} disabled={!ready || !!busy} onClick={() => { setResult(null); setConfirm("hrSummary"); }} data-testid="telegram-hr-summary">
+                  {busy === "hrSummary" ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" aria-hidden="true" /> : null}{t("Send HR summary", "ផ្ញើសង្ខេប HR")}
+                </button>
+              </>
             ) : (
-              <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Confirm sending the report", "បញ្ជាក់ការផ្ញើរបាយការណ៍")}>
-                <span className="text-sm text-amber-200">{t("Send today's POS report to the admin chat now?", "ផ្ញើរបាយការណ៍ POS ថ្ងៃនេះទៅក្រុមសន្ទនាអ្នកគ្រប់គ្រងឥឡូវនេះ?")}</span>
-                <button type="button" className={`${btn} border-red-500/50 bg-red-600/20`} onClick={() => run("report")} data-testid="telegram-report-confirm">{t("Yes, send", "បាទ/ចាស ផ្ញើ")}</button>
-                <button type="button" className={btn} onClick={() => setConfirm(false)}>{t("Cancel", "បោះបង់")}</button>
+              <span className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Confirm sending", "បញ្ជាក់ការផ្ញើ")}>
+                <span className="text-sm text-amber-200">{confirm === "hrSummary" ? t("Send today's HR summary (counts only) to the admin chat now?", "ផ្ញើសង្ខេប HR ថ្ងៃនេះ (ចំនួនប៉ុណ្ណោះ) ទៅក្រុមសន្ទនាអ្នកគ្រប់គ្រងឥឡូវនេះ?") : t("Send today's POS report to the admin chat now?", "ផ្ញើរបាយការណ៍ POS ថ្ងៃនេះទៅក្រុមសន្ទនាអ្នកគ្រប់គ្រងឥឡូវនេះ?")}</span>
+                <button type="button" className={`${btn} border-red-500/50 bg-red-600/20`} onClick={() => run(confirm)} data-testid="telegram-report-confirm">{t("Yes, send", "បាទ/ចាស ផ្ញើ")}</button>
+                <button type="button" className={btn} onClick={() => setConfirm(null)}>{t("Cancel", "បោះបង់")}</button>
               </span>
             )}
           </div>
@@ -70,6 +75,7 @@ export default function TelegramPanel({ t }) {
           <div className="mt-4 space-y-1.5 text-xs text-gray-400 leading-relaxed">
             <p>{note("alerts", t)}</p>
             <p>{note("report", t)}</p>
+            <p>{note("hr", t)}</p>
             <p>{note("restart", t)}</p>
           </div>
         </>

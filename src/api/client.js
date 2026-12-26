@@ -236,6 +236,7 @@ export const TelegramAPI = {
   status: () => api(`/telegram/status`),
   test: () => api(`/telegram/test`, { method: "POST", body: {} }),
   report: () => api(`/telegram/report`, { method: "POST", body: {} }),
+  hrSummary: () => api(`/telegram/hr-summary`, { method: "POST", body: {} }),
 };
 
 // HR portal (HR-1): employee profiles and branch assignments. HR and Superadmin write and see private fields; a manager reads a roster of their cinema.

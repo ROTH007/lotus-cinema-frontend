@@ -93,3 +93,25 @@ test("marking as read clears the badge but never hides what still needs action",
   // the refund is reassigned: the server issues a new key, so it is new again
   assert.deepEqual(summary([{ key: "void-refund:7:2030-06-01T13:00:00.000Z", kind: "action" }], read), { unread: 1, needAction: 1 });
 });
+
+test("HR items (HR-5b): every type has English and Khmer wording with the employee number and branch names, and nothing else; the HR role is sent to its own page", () => {
+  const items = [
+    { type: "HR_ACCOUNT_STILL_ACTIVE", params: { employeeNo: "LC-0007" } },
+    { type: "HR_ACCOUNT_NOT_ACTIVE", params: { employeeNo: "LC-0007", accountStatus: "SUSPENDED" } },
+    { type: "HR_ACCOUNT_BRANCH_DIFFERS", params: { employeeNo: "LC-0007", branch: "Aeon Mall", branchKm: "អ៊ីអន", accountBranch: "Chip Mong" } },
+    { type: "HR_ATTENDANCE_INCOMPLETE", params: { employeeNo: "LC-0007", branch: "Aeon Mall", branchKm: "អ៊ីអន", shiftDate: "2030-06-01" } },
+    { type: "HR_HIRED", params: { employeeNo: "LC-0007", branch: "Aeon Mall", branchKm: "អ៊ីអន" } },
+    { type: "HR_ENDED", params: { employeeNo: "LC-0007", branch: null } },
+    { type: "HR_TRANSFERRED", params: { employeeNo: "LC-0007", fromBranch: "Aeon Mall", toBranch: "Chip Mong", fromBranchKm: null, toBranchKm: "ជីបម៉ុង" } },
+    { type: "HR_LEAVE_STARTED", params: { employeeNo: "LC-0007", branch: "Aeon Mall" } },
+    { type: "HR_LEAVE_ENDED", params: { employeeNo: "LC-0007", branch: "Aeon Mall" } },
+  ];
+  for (const it of items) {
+    for (const t of [en, km]) { const d = describe(it, t); assert.ok(d.title && d.title !== "Notification" && d.title !== "ការជូនដំណឹង", `${it.type} has its own wording`); assert.ok(d.title.includes("LC-0007"), `${it.type} names the employee by NUMBER`); assert.ok(!/undefined|null|\[object/.test(d.title + d.detail), `${it.type}: ${d.title} / ${d.detail}`); }
+    assert.ok(/[\u1780-\u17FF]/.test(describe(it, km).title), `${it.type} has Khmer wording`);
+  }
+  assert.match(describe(items[1], en).detail, /suspended/);
+  assert.match(describe(items[6], km).detail, /ជីបម៉ុង/);
+  assert.equal(targetFor("HR", { section: "HR_STAFF" }), "employees");
+  assert.equal(targetFor("HR", { section: "POS_VOIDS" }), null, "HR is never sent to a POS screen");
+});

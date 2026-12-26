@@ -26,3 +26,10 @@ test("the notes keep the promises the server makes: per event, no customer data,
   assert.match(note("report", en), /does not include online bookings/);
   assert.match(note("notSet", en), /never in this screen/);
 });
+
+test("HR summary (HR-5b): the HR note and the last-send label exist in English and Khmer, and the note promises counts only", async () => {
+  const { KIND } = await import("./telegramShared.js");
+  assert.match(note("hr", en), /counts and branch names only/i);
+  assert.match(note("hr", km), KH);
+  assert.deepEqual(KIND["hr-summary"], ["HR summary", "សង្ខេប HR"]);
+});

@@ -17,7 +17,7 @@ export default function Hr() {
   if (user?.role !== "HR") return <div className="min-h-screen bg-[#07080C] text-white pt-28 text-center">{t("HR access only.", "សម្រាប់តែ HR ប៉ុណ្ណោះ។")}</div>;
   return (
     <SuperadminShell active="employees" onPick={() => {}} title={t("HR", "ធនធានមនុស្ស")} t={t} isKhmer={isKhmer} toggleLanguage={toggleLanguage} user={user} onLogout={logout}
-      sections={SECTIONS} roleLabel={["HR", "ធនធានមនុស្ស"]} bell={false}>
+      sections={SECTIONS} roleLabel={["HR", "ធនធានមនុស្ស"]}>
       <HrPortal t={t} isKhmer={isKhmer} role="HR" />
     </SuperadminShell>
   );
